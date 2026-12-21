@@ -1,0 +1,35 @@
+{
+  "name": "layera",
+  "version": "0.1.0",
+  "private": true,
+  "description": "LAYERA \u2014 Spatial Intelligence Platform. Explore reality. Layer by layer.",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "tsc --noEmit -p apps/api/tsconfig.json && tsc --noEmit -p apps/web/tsconfig.json && tsc --noEmit -p apps/admin/tsconfig.json",
+    "db:migrate": "node scripts/setup/migrate.js",
+    "validate:spatial": "node scripts/validation/validate-spatial.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "typescript": "5.5.4",
+    "vite": "6.4.6",
+    "vitest": "4.1.12"
+  },
+  "overrides": {
+    "@nestjs/cli": {
+      "glob": "13.0.7"
+    },
+    "glob@13.0.7": {
+      "minimatch": "11.0.20"
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "id": "tokyo-station",
+  "name": "Tokyo Station",
+  "nameJa": "東京駅",
+  "slug": "tokyo-station",
+  "description": "Tokyo Station launch-facility demonstration. Interior geometry, levels, tenant-zone placements, and routing links are synthetic demonstration fixtures, not verified spatial data. Do not use for real-world wayfinding.",
+  "latitude": 35.6812,
+  "longitude": 139.7671,
+  "bounds": [
+    139.7645,
+    35.6785,
+    139.7695,
+    35.6835
+  ],
+  "operator": "JR East / Tokyo Station City",
+  "status": "PUBLISHED",
+  "version": 1,
+  "createdAt": "2026-12-21T00:00:00Z",
+  "updatedAt": "2026-12-21T00:00:00Z"
+}

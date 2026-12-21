@@ -1,0 +1,12 @@
+node_modules/
+.next/
+dist/
+build/
+coverage/
+.env
+.env.*.local
+android/.gradle/
+android/app/build/
+data/runtime/
+*.log
+.DS_Store

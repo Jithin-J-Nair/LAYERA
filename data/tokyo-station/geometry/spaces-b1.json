@@ -1,0 +1,126 @@
+[
+  {
+    "id": "sp-b1-yaesu-mall",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-b1",
+    "name": "Yaesu Underground Mall (schematic)",
+    "nameJa": "八重洲地下街",
+    "kind": "SHOP",
+    "polygon": [
+      [
+        40,
+        -30
+      ],
+      [
+        160,
+        -30
+      ],
+      [
+        160,
+        30
+      ],
+      [
+        40,
+        30
+      ]
+    ],
+    "confidence": "DEMONSTRATION",
+    "gated": false,
+    "tenantId": "ten-yaesu-mall",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "sp-b1-corridor",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-b1",
+    "name": "B1 Corridor",
+    "nameJa": "B1通路",
+    "kind": "CORRIDOR",
+    "polygon": [
+      [
+        -160,
+        -12
+      ],
+      [
+        160,
+        -12
+      ],
+      [
+        160,
+        12
+      ],
+      [
+        -160,
+        12
+      ]
+    ],
+    "confidence": "DEMONSTRATION",
+    "gated": false,
+    "tenantId": null,
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "sp-b1-restroom",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-b1",
+    "name": "Restrooms B1",
+    "nameJa": "トイレ B1",
+    "kind": "RESTROOM",
+    "polygon": [
+      [
+        -60,
+        -20
+      ],
+      [
+        -36,
+        -20
+      ],
+      [
+        -36,
+        -10
+      ],
+      [
+        -60,
+        -10
+      ]
+    ],
+    "confidence": "DEMONSTRATION",
+    "gated": false,
+    "tenantId": null,
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "sp-b1-elevator",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-b1",
+    "name": "B1 Elevator",
+    "nameJa": "B1エレベーター",
+    "kind": "ELEVATOR",
+    "polygon": [
+      [
+        -5,
+        -5
+      ],
+      [
+        5,
+        -5
+      ],
+      [
+        5,
+        5
+      ],
+      [
+        -5,
+        5
+      ]
+    ],
+    "confidence": "DEMONSTRATION",
+    "gated": false,
+    "tenantId": null,
+    "createdAt": "",
+    "updatedAt": ""
+  }
+]

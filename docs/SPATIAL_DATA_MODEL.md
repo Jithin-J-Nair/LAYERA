@@ -1,0 +1,3 @@
+# Spatial Data Model
+
+Canonical contracts are in `packages/shared-types/src/index.ts`: Facility, Level, Space, Tenant, Connector, RoutingNode, RoutingEdge, RouteResult, SourceRecord, SceneManifest, AuditEntry, AnalyticsEvent. Level elevation is separate from visual presentation offsets. Space polygons use local metre-like coordinates, but current station fixtures are synthetic demonstrations and have no measured coordinate transform. Gated state supports true/false/unknown. `confidence` distinguishes verified, descriptive, georeferenced reconstruction, approximate, unverified, and demonstration. Only source-grounded reviewed geometry may move out of demonstration status.

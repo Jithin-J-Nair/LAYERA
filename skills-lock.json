@@ -1,0 +1,77 @@
+{
+  "skills": {
+    "design-taste-frontend": {
+      "commit": "bada7b70eb0c0f0d59ebfeac5c3022d54646b0eb",
+      "computedHash": "885144af31d84c86a175239f5afed5a1873440fb5238efd2c8ea100b48f9d445",
+      "installMode": "copy",
+      "skillPath": "skills/taste-skill/SKILL.md",
+      "source": "Leonxlnx/taste-skill",
+      "sourceType": "github"
+    },
+    "frontend-ui-engineering": {
+      "commit": "6d9652ef3c1d10676d2bd61284e66c86cd3c6b41",
+      "computedHash": "90c4d59a0688d95873431aa6ed2c4b428578ee5923e4c8061a4afa11c80e2ee6",
+      "installMode": "copy",
+      "skillPath": "skills/frontend-ui-engineering/SKILL.md",
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github"
+    },
+    "incremental-implementation": {
+      "commit": "6d9652ef3c1d10676d2bd61284e66c86cd3c6b41",
+      "computedHash": "0d61dbaaa3a1222ea1cd7b497f65694c793b256b7f82d227b856cde25057ebfa",
+      "installMode": "copy",
+      "skillPath": "skills/incremental-implementation/SKILL.md",
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github"
+    },
+    "karpathy-agentic-engineering": {
+      "commit": "9e46dec18990f53edae7cbd6ddae1981fd477255",
+      "computedHash": "d2d1c43636dc5ab202c10d7326315f8668ca943ada710f9ba776add3be859019",
+      "installMode": "copy",
+      "skillPath": "karpathy-agentic-engineering/SKILL.md",
+      "source": "LearnPrompt/andrej-karpathy-skills",
+      "sourceType": "github"
+    },
+    "karpathy-minimalism": {
+      "commit": "9e46dec18990f53edae7cbd6ddae1981fd477255",
+      "computedHash": "2d5cacb4abaa496cf743b6ce34369127ea9793687ae697c74a770547200ae7bf",
+      "installMode": "copy",
+      "skillPath": "karpathy-minimalism/SKILL.md",
+      "source": "LearnPrompt/andrej-karpathy-skills",
+      "sourceType": "github"
+    },
+    "karpathy-supply-chain-hygiene": {
+      "commit": "9e46dec18990f53edae7cbd6ddae1981fd477255",
+      "computedHash": "a57b909cc13c93fa18206aa05dd79cc6ed004c4262b64e5e23809b74fa205d82",
+      "installMode": "copy",
+      "skillPath": "karpathy-supply-chain-hygiene/SKILL.md",
+      "source": "LearnPrompt/andrej-karpathy-skills",
+      "sourceType": "github"
+    },
+    "security-and-hardening": {
+      "commit": "6d9652ef3c1d10676d2bd61284e66c86cd3c6b41",
+      "computedHash": "30f4b2984e65686deceaad03db83eb928a2b1ba254609d3a89832bdddf8f4b7c",
+      "installMode": "copy",
+      "skillPath": "skills/security-and-hardening/SKILL.md",
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github"
+    },
+    "test-driven-development": {
+      "commit": "6d9652ef3c1d10676d2bd61284e66c86cd3c6b41",
+      "computedHash": "521e792df0e2def3e38141e5336fe642e1f3bda1991a4b8e7b7be131d9e4a113",
+      "installMode": "copy",
+      "skillPath": "skills/test-driven-development/SKILL.md",
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github"
+    },
+    "web-design-guidelines": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "5994e4cfd86144903d2ba750f862b9e36af15e3297aac983679e347b99f6cb71",
+      "installMode": "copy",
+      "skillPath": "skills/web-design-guidelines/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

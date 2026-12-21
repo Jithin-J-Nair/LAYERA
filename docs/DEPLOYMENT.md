@@ -1,0 +1,3 @@
+# Deployment
+
+Local API: `npm run dev --workspace @layera/api` (port 4000). Public web: `npm run dev --workspace @layera/web` (port 3000, API rewrite target `API_PROXY_TARGET`). Studio: `npm run dev --workspace @layera/admin` (port 3001). Build workspaces via `npm run build --workspace @layera/api`, `@layera/web`, `@layera/admin`. Docker Compose is present but unverified because Docker is unavailable. Configure secrets using environment, not committed files. Production deployment is blocked until API repositories use PostGIS, the migration is run, auth/user isolation and uploads are hardened, monitoring/backups/HTTPS are configured and integration tests pass. No deployment performed.

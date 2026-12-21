@@ -1,0 +1,96 @@
+openapi: 3.0.3
+info:
+  title: LAYERA API
+  version: 0.1.0
+  description: Prototype API. Interior spatial fixtures are demonstration-only and not for wayfinding.
+servers:
+  - url: /api/v1
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        '200': { description: API health }
+  /facilities:
+    get:
+      summary: List facilities
+      responses:
+        '200': { description: Facility collection }
+  /facilities/{id}:
+    get:
+      parameters: [{ in: path, name: id, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: Facility record }
+        '404': { description: Not found }
+  /facilities/{id}/levels:
+    get:
+      parameters: [{ in: path, name: id, required: true, schema: { type: string } }]
+      responses: { '200': { description: Facility levels } }
+  /facilities/{id}/spaces:
+    get:
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+        - { in: query, name: levelId, schema: { type: string } }
+      responses: { '200': { description: Facility spaces } }
+  /facilities/{id}/routing-graph:
+    get:
+      parameters: [{ in: path, name: id, required: true, schema: { type: string } }]
+      responses: { '200': { description: Demonstration routing graph and safety warning } }
+  /places:
+    get:
+      parameters:
+        - { in: query, name: q, schema: { type: string } }
+        - { in: query, name: facilityId, schema: { type: string } }
+        - { in: query, name: level, schema: { type: string } }
+        - { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses: { '200': { description: Directory search results } }
+  /places/{id}:
+    get:
+      parameters: [{ in: path, name: id, required: true, schema: { type: string } }]
+      responses: { '200': { description: Place details } }
+  /routes/calculate:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [from, to]
+              properties:
+                facilityId: { type: string, default: tokyo-station }
+                from: { type: string }
+                to: { type: string }
+                mode: { type: string, enum: [FASTEST, SHORTEST, STEP_FREE, WHEELCHAIR, AVOID_STAIRS, AVOID_ESCALATORS, PREFER_ELEVATORS, MIN_TRANSFERS] }
+                alternatives: { type: boolean }
+      responses:
+        '200': { description: Computed graph route (current graph is demonstration-only) }
+        '422': { description: No route found under selected constraints }
+  /scene/{facilityId}/manifest:
+    get:
+      parameters: [{ in: path, name: facilityId, required: true, schema: { type: string } }]
+      responses: { '200': { description: Scene manifest and quality indicators } }
+  /scene/{facilityId}/levels/{levelId}:
+    get:
+      parameters:
+        - { in: path, name: facilityId, required: true, schema: { type: string } }
+        - { in: path, name: levelId, required: true, schema: { type: string } }
+      responses: { '200': { description: Level geometry fixture and graph subset } }
+  /assistant/chat:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [message]
+              properties:
+                message: { type: string, maxLength: 1000 }
+                facilityId: { type: string }
+                locale: { type: string }
+      responses: { '200': { description: Deterministic grounded response; no model provider configured } }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+security: []

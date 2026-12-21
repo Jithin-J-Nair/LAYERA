@@ -1,0 +1,3 @@
+# Design System
+
+A calm architectural interface, not a gaming HUD. Tokens: page `#F4F5F3`, ink `#151A1D`, secondary `#657077`, teal `#176B78`, route mint `#00A7A0`, white surfaces, warning amber. Typography uses DM Sans with Noto Sans JP fallback. Components use restrained 6–12px corners, clear focus rings, strong semantic labels, and explicit demonstration-data confidence cues. Mobile switches to full-screen spatial canvas and condensed overlays. See `apps/web/app/globals.css` and `apps/admin/app/globals.css` for current implementation; tokens still need consolidation into the shared design-system package.

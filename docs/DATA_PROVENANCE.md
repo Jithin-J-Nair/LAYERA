@@ -1,0 +1,3 @@
+# Data Provenance Registry
+
+Registry file: `data/tokyo-station/provenance/sources.json`. Every source lead has organization, URL, unretrieved retrieval date (`null`), unknown reuse status, unverified confidence/geometry accuracy, processing method, and notes. There are no imported production sources. Current fixture geometry/tenant zones/levels/routing are synthetic demonstrations and are not derived from official maps. Before accepting any new datum, require source URL, retrieval timestamp, revision, license class, permission status, confidence, geometric accuracy, and reproducible processing method. No protected artwork is redistributed.

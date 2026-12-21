@@ -1,0 +1,5 @@
+# Reference Product Research Status
+
+The requested `metamaps.jp` site/demos and public descriptions of MapLM, IMDF support, Metamaps Vision, indoor positioning, routing-network generation and AI facility management were not fetched or interactively evaluated. The sandbox's configured outbound hosts for this work were restricted to GitHub/codeload/API, npm registry and PyPI; no official reference-site content was retrieved. Therefore this repository makes **no verified claims** about Metamaps capabilities, limitations, or performance and does not infer features from screenshots.
+
+Research remains blocked until a permitted browsing/review environment is available. Required review checklist: test public demos (floor selection, map layers, routes/accessibility, AI answers, editing, responsive behavior); inspect product docs for formats and positioning claims; capture date/version evidence; distinguish observed from marketing claims; record accessibility/performance limits; derive differentiation requirements without copying code, visuals, branding or protected assets. LAYERA identity and UI in this repo are independently authored.

@@ -1,0 +1,95 @@
+[
+  {
+    "id": "sp-2f-gallery",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-2f",
+    "name": "Marunouchi Gallery (schematic)",
+    "nameJa": "丸の内ギャラリー",
+    "kind": "SHOP",
+    "polygon": [
+      [
+        -120,
+        -20
+      ],
+      [
+        -20,
+        -20
+      ],
+      [
+        -20,
+        20
+      ],
+      [
+        -120,
+        20
+      ]
+    ],
+    "confidence": "DEMONSTRATION",
+    "gated": false,
+    "tenantId": "ten-marunouchi-gallery",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "sp-2f-corridor",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-2f",
+    "name": "2F Corridor",
+    "nameJa": "2F通路",
+    "kind": "CORRIDOR",
+    "polygon": [
+      [
+        -160,
+        -10
+      ],
+      [
+        160,
+        -10
+      ],
+      [
+        160,
+        10
+      ],
+      [
+        -160,
+        10
+      ]
+    ],
+    "confidence": "DEMONSTRATION",
+    "gated": false,
+    "tenantId": null,
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "sp-2f-elevator",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-2f",
+    "name": "2F Elevator",
+    "nameJa": "2Fエレベーター",
+    "kind": "ELEVATOR",
+    "polygon": [
+      [
+        -5,
+        -5
+      ],
+      [
+        5,
+        -5
+      ],
+      [
+        5,
+        5
+      ],
+      [
+        -5,
+        5
+      ]
+    ],
+    "confidence": "DEMONSTRATION",
+    "gated": false,
+    "tenantId": null,
+    "createdAt": "",
+    "updatedAt": ""
+  }
+]

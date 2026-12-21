@@ -1,0 +1,1 @@
+The upstream `vercel-labs/agent-skills` README declares MIT licensing, but the reviewed shallow checkout contained no standalone LICENSE file. This directory includes only the selected SKILL.md; confirm upstream license text/terms before further redistribution.
