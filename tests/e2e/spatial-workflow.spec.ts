@@ -213,7 +213,7 @@ test('browser workflow: demo facility upload, recovery, edit, 3D, approval, publ
   watchPage(publicPage);
   await test.step('verify public rendering, search, and selection', async () => {
     await publicPage.goto('http://127.0.0.1:3000');
-    await expect(publicPage.getByRole('heading', { name: 'LAYERA DEMO FACILITY' })).toBeVisible();
+    await expect(publicPage.getByRole('heading', { name: 'LAYERA DEMO FACILITY', level: 1 })).toBeVisible();
     checkpoint('public facility rendered');
     const search = publicPage.getByRole('textbox', { name: 'Search places' });
     await search.fill('DEMO COFFEE ORIGINAL');
