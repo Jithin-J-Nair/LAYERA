@@ -3,11 +3,11 @@ import fs from 'node:fs';import path from 'node:path';
 const adminEmail=process.env.ADMIN_EMAIL??'e2e-admin@layera.invalid';const adminPassword='E2E-Password-2026!Stable';
 
 test('browser workflow: demo facility upload, recovery, edit, 3D, approval, public render, second revision and rollback',async({page,browser})=>{
- const consoleErrors:string[]=[];page.on('console',m=>{if(m.type()==='error')consoleErrors.push(m.text())});page.on('pageerror',e=>consoleErrors.push(e.message));
+ const consoleErrors:string[]=[];page.on('console',m=>{if(m.type()==='error')consoleErrors.push(m.text())});page.on('pageerror',e=>consoleErrors.push(e.message));page.on('requestfailed',r=>consoleErrors.push(`${r.method()} ${r.url()} failed: ${r.failure()?.errorText}`));
  const initialFacilities=await page.request.get('http://127.0.0.1:3000/api/v1/facilities');expect(initialFacilities.ok()).toBeTruthy();expect((await initialFacilities.json()).data).toEqual([]);
  const missingLegacyScene=await page.request.get('http://127.0.0.1:3000/api/v1/scene/tokyo-station/manifest');expect(missingLegacyScene.status()).toBe(404);
  await page.goto('/');await page.getByLabel('Email').fill(adminEmail);await page.getByLabel('Password').fill(adminPassword);await page.getByRole('button',{name:/sign in securely/i}).click();
- try{await expect(page.locator('.studio')).toBeVisible({timeout:15_000})}catch{const loginAlert=await page.locator('.login-card .alert').allTextContents();throw new Error(`Studio login did not complete; alert=${loginAlert.join(' | ')||'(none)'}; url=${page.url()}`)}
+ try{await expect(page.locator('.studio')).toBeVisible({timeout:15_000})}catch{const loginAlert=await page.locator('.login-card .alert').allTextContents();throw new Error(`Studio login did not complete; alert=${loginAlert.join(' | ')||'(none)'}; url=${page.url()}; consoleErrors=${consoleErrors.join(' || ')||'(none)'}`)}
  await expect(page.getByRole('heading',{name:'Overview'})).toBeVisible();await page.getByRole('button',{name:'Create LAYERA DEMO FACILITY'}).click();
  await expect(page.getByText('Synthetic LAYERA DEMO FACILITY created. No real-world dimensions or place claims.')).toBeVisible();
  const facilitySelect=page.getByLabel('Active facility');await facilitySelect.selectOption({label:'LAYERA DEMO FACILITY'});
