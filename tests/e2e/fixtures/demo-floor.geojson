@@ -1,0 +1,1 @@
+{"type":"FeatureCollection","features":[{"type":"Feature","id":"demo-shop-1","properties":{"id":"demo-shop-1","name":"DEMO COFFEE ORIGINAL","nameJa":"デモコーヒー","kind":"SHOP"},"geometry":{"type":"Polygon","coordinates":[[[0,0],[10,0],[10,10],[0,10],[0,0]]]}}]}

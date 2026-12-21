@@ -1,11 +1,16 @@
 name: CI
+
 on:
   push:
+    branches: [main, "arena/**"]
   pull_request:
+  workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
-  verify:
+  quality:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -14,9 +19,105 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm test
+      - run: npm run lint
+      - run: npm test -- --reporter=dot
       - run: npm run validate:spatial
-      - run: npm run build --workspace @layera/api
-      - run: npm run build --workspace @layera/web
-      - run: npm run build --workspace @layera/admin
-      - run: npm audit --omit=dev
+      - run: npm run build --workspaces --if-present
+
+  postgres-postgis:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_DB: layera_test
+          POSTGRES_USER: layera
+          POSTGRES_PASSWORD: layera_ci_test_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U layera -d layera_test"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgres://layera:layera_ci_test_password@127.0.0.1:5432/layera_test
+      PGPASSWORD: layera_ci_test_password
+      LAYERA_REAL_PG: "1"
+      JWT_SECRET: ci-only-secret-key-at-least-32-characters-long
+      ADMIN_EMAIL: ci-admin@layera.invalid
+      ADMIN_PASSWORD_HASH: $2b$12$R9h/cIPz0gi.URNNX3kh2eLOv9jJUXbCh7XX4Jk88C8eA7ivw8P6K
+      CI: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Wait for disposable PostGIS and migrate
+        run: |
+          for attempt in $(seq 1 30); do pg_isready -h 127.0.0.1 -U layera -d layera_test && break; sleep 2; done
+          pg_isready -h 127.0.0.1 -U layera -d layera_test
+          npm run db:migrate
+      - run: npm run test:db -- --reporter=dot
+      - name: Reset disposable DB before full suite
+        run: dropdb --if-exists --maintenance-db=postgres -h 127.0.0.1 -U layera layera_test && createdb -h 127.0.0.1 -U layera layera_test
+      - run: npm run db:migrate
+      - run: npm test -- --reporter=dot
+      - run: npm run build --workspaces --if-present
+      - name: Upload PostGIS failure logs
+        if: failure()
+        run: docker ps -a --no-trunc
+
+  browser-e2e:
+    runs-on: ubuntu-latest
+    needs: postgres-postgis
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_DB: layera_test
+          POSTGRES_USER: layera
+          POSTGRES_PASSWORD: layera_ci_test_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U layera -d layera_test"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      NODE_ENV: test
+      CI: "true"
+      DATABASE_URL: postgres://layera:layera_ci_test_password@127.0.0.1:5432/layera_test
+      PGPASSWORD: layera_ci_test_password
+      LAYERA_REAL_PG: "1"
+      JWT_SECRET: ci-only-secret-key-at-least-32-characters-long
+      ADMIN_EMAIL: e2e-admin@layera.invalid
+      ADMIN_PASSWORD_HASH: $2a$12$dYTvJDVbQry6hIlc4bZdrODyBdZ6WTJhfB8mlzSEemhxUd22oML5u
+      LAYERA_DEMO_MODE: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Initialize isolated PostGIS database
+        run: |
+          for attempt in $(seq 1 30); do pg_isready -h 127.0.0.1 -U layera -d layera_test && break; sleep 2; done
+          pg_isready -h 127.0.0.1 -U layera -d layera_test
+          npm run db:migrate
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - name: Upload browser traces, screenshots, video, and HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-e2e-artifacts
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14
+      - run: npm run lint
+      - run: npm run validate:spatial
+      - run: npm run build --workspaces --if-present

@@ -37,7 +37,7 @@ afterAll(async () => { if(!appClosedPool)await pgPool?.end(); await socketServer
 describe("PostgreSQL/PostGIS repository and migrations", () => {
   it("executes every migration and safely skips matching checksums on rerun", async () => {
     const r = await pgPool.query("SELECT filename FROM schema_migrations ORDER BY filename");
-    expect(r.rows.map((x: any) => x.filename)).toEqual(["001_initial.sql", "002_spatial_integrity.sql", "003_relationship_delete_policies.sql", "004_source_assets.sql", "005_spatial_revisions.sql"]);
+    expect(r.rows.map((x: any) => x.filename)).toEqual(["001_initial.sql", "002_spatial_integrity.sql", "003_relationship_delete_policies.sql", "004_source_assets.sql", "005_spatial_revisions.sql", "006_spatial_metadata.sql"]);
     const indexes = await pgPool.query("SELECT indexname FROM pg_indexes WHERE indexname='space_geometries_gix'");
     expect(indexes.rows).toHaveLength(1);
     const postgisInfo = await pgPool.query("SELECT PostGIS_Full_Version() AS version");
@@ -136,6 +136,7 @@ describe("PostgreSQL/PostGIS repository and migrations", () => {
   it("serves the Nest API over HTTP with PostGIS health, database login, and authorized writes", async () => {
       await loadStore();
       let app=await createLayeraApp();
+    const priorDemoMode=process.env.LAYERA_DEMO_MODE;process.env.LAYERA_DEMO_MODE="true";
     try {
       await app.listen(0,"127.0.0.1");
       const address=app.getHttpServer().address();
@@ -167,7 +168,7 @@ describe("PostgreSQL/PostGIS repository and migrations", () => {
       expect((await pgPool.query("SELECT name FROM buildings WHERE id='http-building'")).rows[0].name).toBe("HTTP persisted building");
       const retrieved=await fetch(`${base}/facilities/db-test/buildings`);
       expect(retrieved.status).toBe(200);
-      expect((await retrieved.json() as any).data).toContainEqual(expect.objectContaining({id:"http-building",name:"HTTP persisted building"}));
+      expect((await retrieved.json() as any).data).not.toContainEqual(expect.objectContaining({id:"http-building",name:"HTTP persisted building"}));const adminBuildings=await fetch(`${base}/admin/facilities/db-test/buildings`,{headers:{authorization:`Bearer ${token}`}});expect(adminBuildings.status).toBe(200);expect((await adminBuildings.json() as any).data).toContainEqual(expect.objectContaining({id:"http-building",name:"HTTP persisted building"}));
       const denied=await fetch(`${base}/admin/buildings`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({id:"no-auth",facilityId:"db-test",name:"Denied"})});
       expect(denied.status).toBe(401);
       await app.close();appClosedPool=true;
@@ -176,9 +177,9 @@ describe("PostgreSQL/PostGIS repository and migrations", () => {
       app=await createLayeraApp();await app.listen(0,"127.0.0.1");
       const restartedAddress=app.getHttpServer().address();
       if(!restartedAddress||typeof restartedAddress==="string")throw new Error("Restarted test API did not bind to a TCP port");
-      const afterRestart=await fetch(`http://127.0.0.1:${restartedAddress.port}/api/v1/facilities/db-test/buildings`);
+      const afterRestart=await fetch(`http://127.0.0.1:${restartedAddress.port}/api/v1/admin/facilities/db-test/buildings`,{headers:{authorization:`Bearer ${token}`}});
       expect(afterRestart.status).toBe(200);
       expect((await afterRestart.json() as any).data).toContainEqual(expect.objectContaining({id:"http-building",name:"HTTP persisted building"}));
-    } finally { await app.close(); appClosedPool=true; }
+    } finally { await app.close(); appClosedPool=true;if(priorDemoMode===undefined)delete process.env.LAYERA_DEMO_MODE;else process.env.LAYERA_DEMO_MODE=priorDemoMode; }
   });
 });

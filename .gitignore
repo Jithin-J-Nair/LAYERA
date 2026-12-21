@@ -11,3 +11,5 @@ data/runtime/
 *.log
 *.tsbuildinfo
 .DS_Store
+playwright-report/
+test-results/
