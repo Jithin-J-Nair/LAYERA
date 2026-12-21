@@ -40,7 +40,9 @@ No seed data is imported by migrations. The source-controlled Tokyo dataset is s
 
 ## Test behavior
 
-`npm test` runs PostgreSQL/PostGIS migration and repository tests in an embedded PGlite/PostGIS WASM database, including real SQL inserts, reloads, geometry constraints, and map version transactions. This tests repository SQL and migrations against that embedded implementation; it is **not** a substitute for a smoke test against the production `postgis/postgis` container/image. The current sandbox has no Docker, `psql`, `postgres`, or `pg_ctl`, so Compose startup against the exact production image cannot be claimed here. Verify in an environment with Docker:
+`npm test` runs PostgreSQL/PostGIS migration and repository tests in an embedded PGlite/PostGIS WASM database by default. This tests repository SQL and migrations against that embedded implementation; it is **not** a substitute for a smoke test against the production `postgis/postgis` image.
+
+The `.github/workflows/postgres-postgis.yml` job runs the same database integration file with `LAYERA_REAL_PG=1` and `DATABASE_URL` against a PostgreSQL 16 / PostGIS 3.4 service (`postgis/postgis:16-3.4`). In this mode the test uses `pg.Pool` from `DATABASE_URL`, executes migrations twice, exercises HTTP/auth/repository/spatial behavior, and restarts the API to confirm persisted records remain retrievable. The job also executes migrations explicitly, checks installed extension and version details, runs the integration suite and full test suite, and builds API/web/admin. A successful CI run is the evidence for real-server verification; local PGlite results must not be described as such. This sandbox currently has no Docker, `psql`, `postgres`, or `pg_ctl`, so local execution against the exact service image is unavailable. Verify in an environment with Docker:
 
 ```sh
 docker compose up --build -d db api

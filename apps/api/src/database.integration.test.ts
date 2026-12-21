@@ -14,13 +14,19 @@ let db: any;
 let socketServer: PGLiteSocketServer;
 let pgPool!: Pool;
 let appClosedPool=false;
+const realPostgres=process.env.LAYERA_REAL_PG==="1";
 
 beforeAll(async () => {
-  db = new PGlite({ extensions: { postgis, pgcrypto } });
-  socketServer = new PGLiteSocketServer({ db, port: 0, host: "127.0.0.1", maxConnections: 10 });
-  await socketServer.start();
-  const [,portText]=socketServer.getServerConn().split(":");
-  pgPool=new Pool({host:"127.0.0.1",port:Number(portText),user:"postgres",database:"postgres",max:8});
+  if(realPostgres){
+    if(!process.env.DATABASE_URL)throw new Error("LAYERA_REAL_PG=1 requires DATABASE_URL");
+    pgPool=new Pool({connectionString:process.env.DATABASE_URL,max:8});
+  }else{
+    db = new PGlite({ extensions: { postgis, pgcrypto } });
+    socketServer = new PGLiteSocketServer({ db, port: 0, host: "127.0.0.1", maxConnections: 10 });
+    await socketServer.start();
+    const [,portText]=socketServer.getServerConn().split(":");
+    pgPool=new Pool({host:"127.0.0.1",port:Number(portText),user:"postgres",database:"postgres",max:8});
+  }
   configurePoolForTests(pgPool);
   await runMigrations(pgPool, "apps/api/migrations", () => {});
   await runMigrations(pgPool, "apps/api/migrations", () => {});
@@ -67,6 +73,8 @@ describe("PostgreSQL/PostGIS repository and migrations", () => {
     expect(Object.values(counts.rows[0]).map(Number)).toEqual([1,1,1,1,1,2,1,1,2,1,1]);
     const geom = await pgPool.query("SELECT ST_AsText(geom) AS wkt,ST_SRID(geom) AS srid FROM space_geometries WHERE space_id='shop-unit-test'");
     expect(geom.rows[0]).toEqual({wkt:"POLYGON((0 0,2 0,2 2,0 2,0 0))",srid:0});
+    const spatial=await pgPool.query("SELECT ST_Intersects(geom,ST_GeomFromText('POLYGON((1 1,3 1,3 3,1 3,1 1))',0)) AS intersects FROM space_geometries WHERE space_id=$1",[space.id]);
+    expect(spatial.rows[0].intersects).toBe(true);
     await loadStore();
     expect(store.facilities.find(x=>x.id===f.id)?.name).toBe(f.name);
     expect(store.spaces.find(x=>x.id===space.id)?.polygon).toEqual(space.polygon);
@@ -106,7 +114,7 @@ describe("PostgreSQL/PostGIS repository and migrations", () => {
 
   it("serves the Nest API over HTTP with PostGIS health, database login, and authorized writes", async () => {
       await loadStore();
-      const app=await createLayeraApp();
+      let app=await createLayeraApp();
     try {
       await app.listen(0,"127.0.0.1");
       const address=app.getHttpServer().address();
@@ -128,6 +136,15 @@ describe("PostgreSQL/PostGIS repository and migrations", () => {
       expect((await retrieved.json() as any).data).toContainEqual(expect.objectContaining({id:"http-building",name:"HTTP persisted building"}));
       const denied=await fetch(`${base}/admin/buildings`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({id:"no-auth",facilityId:"db-test",name:"Denied"})});
       expect(denied.status).toBe(401);
+      await app.close();appClosedPool=true;
+      pgPool=realPostgres?new Pool({connectionString:process.env.DATABASE_URL,max:8}):new Pool({host:"127.0.0.1",port:Number(socketServer.getServerConn().split(":").at(-1)),user:"postgres",database:"postgres",max:8});
+      configurePoolForTests(pgPool);
+      app=await createLayeraApp();await app.listen(0,"127.0.0.1");
+      const restartedAddress=app.getHttpServer().address();
+      if(!restartedAddress||typeof restartedAddress==="string")throw new Error("Restarted test API did not bind to a TCP port");
+      const afterRestart=await fetch(`http://127.0.0.1:${restartedAddress.port}/api/v1/facilities/db-test/buildings`);
+      expect(afterRestart.status).toBe(200);
+      expect((await afterRestart.json() as any).data).toContainEqual(expect.objectContaining({id:"http-building",name:"HTTP persisted building"}));
     } finally { await app.close(); appClosedPool=true; }
   });
 });

@@ -1,0 +1,69 @@
+name: PostgreSQL/PostGIS integration
+
+on:
+  push:
+    branches: [main, "arena/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-postgis:
+    name: PostgreSQL 16 / PostGIS 3.4 integration
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_DB: layera_test
+          POSTGRES_USER: layera
+          POSTGRES_PASSWORD: layera_ci_test_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U layera -d layera_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgres://layera:layera_ci_test_password@127.0.0.1:5432/layera_test
+      LAYERA_REAL_PG: "1"
+      JWT_SECRET: ci-only-secret-key-at-least-32-characters-long
+      ADMIN_EMAIL: ci-admin@layera.invalid
+      ADMIN_PASSWORD_HASH: $2b$12$R9h/cIPz0gi.URNNX3kh2eLOv9jJUXbCh7XX4Jk88C8eA7ivw8P6K
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Confirm service readiness and database versions
+        run: |
+          for attempt in $(seq 1 30); do
+            if pg_isready -h 127.0.0.1 -p 5432 -U layera -d layera_test; then break; fi
+            sleep 2
+          done
+          pg_isready -h 127.0.0.1 -p 5432 -U layera -d layera_test
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c 'SELECT version();'
+      - name: Execute all SQL migrations
+        run: npm run db:migrate
+      - name: Confirm PostGIS extension and migration ledger
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "SELECT extname, extversion FROM pg_extension WHERE extname='postgis';"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c 'SELECT PostGIS_Full_Version();'
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c 'SELECT filename, applied_at FROM schema_migrations ORDER BY filename;'
+      - name: Run database integration suite against real PostgreSQL
+        run: npm run test:db -- --reporter=dot
+      - name: Run all tests against real PostgreSQL
+        run: npm test -- --reporter=dot
+      - name: Build API, web, and admin for production
+        run: npm run build --workspaces --if-present
+      - name: Collect PostgreSQL/PostGIS service logs on failure
+        if: failure()
+        run: |
+          docker ps -a --no-trunc
+          for id in $(docker ps -aq --filter ancestor=postgis/postgis:16-3.4); do docker logs "$id"; done
