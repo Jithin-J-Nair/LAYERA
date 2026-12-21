@@ -142,10 +142,10 @@ test('browser workflow: demo facility upload, recovery, edit, 3D, approval, publ
     checkpoint('created facility is active', `facility=${facilityId}`);
     // Creation already selects the new facility. Re-selecting it fires switchFacility, whose
     // asynchronous completion returns Studio to Overview and unmounts the floor selector.
-    const firstFloor = await page.getByLabel('Floor').locator('option').filter({ hasText: 'DEMO FLOOR 1' }).getAttribute('value');
+    const firstFloor = await page.getByLabel('Floor', { exact: true }).locator('option').filter({ hasText: 'DEMO FLOOR 1' }).getAttribute('value');
     if (!firstFloor) throw new Error('Synthetic D1 floor was not listed in Studio');
     checkpoint('demo floor option found', `level=${firstFloor}`);
-    await page.getByLabel('Floor').selectOption(firstFloor);
+    await page.getByLabel('Floor', { exact: true }).selectOption(firstFloor);
     levelId = firstFloor;
     checkpoint('demo floor selected', `facility=${facilityId}; level=${levelId}`);
   });
