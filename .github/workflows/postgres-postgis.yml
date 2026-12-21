@@ -30,6 +30,7 @@ jobs:
     env:
       NODE_ENV: test
       DATABASE_URL: postgres://layera:layera_ci_test_password@127.0.0.1:5432/layera_test
+      PGPASSWORD: layera_ci_test_password
       LAYERA_REAL_PG: "1"
       JWT_SECRET: ci-only-secret-key-at-least-32-characters-long
       ADMIN_EMAIL: ci-admin@layera.invalid
@@ -58,6 +59,10 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c 'SELECT filename, applied_at FROM schema_migrations ORDER BY filename;'
       - name: Run database integration suite against real PostgreSQL
         run: npm run test:db -- --reporter=dot
+      - name: Reset the disposable database between integration and full suites
+        run: |
+          dropdb --if-exists --maintenance-db=postgres -h 127.0.0.1 -U layera layera_test
+          createdb -h 127.0.0.1 -U layera layera_test
       - name: Run all tests against real PostgreSQL
         run: npm test -- --reporter=dot
       - name: Build API, web, and admin for production
