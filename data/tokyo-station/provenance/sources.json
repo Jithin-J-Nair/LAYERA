@@ -1,0 +1,58 @@
+[
+  {
+    "id": "src-jre-estation",
+    "title": "JR East Station Information — Tokyo Station (1039)",
+    "url": "https://www.jreast.co.jp/estation/stations/1039.html",
+    "organization": "JR East",
+    "retrievedAt": null,
+    "publishedRevision": null,
+    "license": "UNKNOWN",
+    "reuseStatus": "Provided as a research lead; not fetched or permission-checked in this environment",
+    "confidence": "UNVERIFIED",
+    "geometryAccuracy": "UNVERIFIED",
+    "processingMethod": "Descriptive metadata cross-check only; no geometry extracted",
+    "notes": "Source reference was supplied in the product brief. The page/document was not retrieved or reviewed here; no content was copied or geometry extracted."
+  },
+  {
+    "id": "src-tokyo-station-city",
+    "title": "Tokyo Station City — Station Yard Map (English)",
+    "url": "https://www.tokyostationcity.com/en/information/pdf/stationyard_1fb1.pdf",
+    "organization": "Tokyo Station City",
+    "retrievedAt": null,
+    "publishedRevision": null,
+    "license": "UNKNOWN",
+    "reuseStatus": "Provided as a research lead; not fetched or permission-checked in this environment",
+    "confidence": "UNVERIFIED",
+    "geometryAccuracy": "UNVERIFIED",
+    "processingMethod": "Visual reference for schematic reconstruction; not traced as metric geometry",
+    "notes": "Source reference was supplied in the product brief. The page/document was not retrieved or reviewed here; no content was copied or geometry extracted."
+  },
+  {
+    "id": "src-first-avenue",
+    "title": "Tokyo Station First Avenue Floor Map",
+    "url": "https://www.tokyoeki-1bangai.co.jp/assets/pdf/floorMap.pdf",
+    "organization": "Tokyo Station First Avenue (Tokyoeki Ichibangai)",
+    "retrievedAt": null,
+    "publishedRevision": null,
+    "license": "UNKNOWN",
+    "reuseStatus": "Provided as a research lead; not fetched or permission-checked in this environment",
+    "confidence": "UNVERIFIED",
+    "geometryAccuracy": "UNVERIFIED",
+    "processingMethod": "Level inventory reference for First Avenue area",
+    "notes": "Source reference was supplied in the product brief. The page/document was not retrieved or reviewed here; no content was copied or geometry extracted."
+  },
+  {
+    "id": "src-gransta",
+    "title": "GRANSTA Tokyo — Official Site",
+    "url": "https://www.gransta.jp/",
+    "organization": "GRANSTA (JR East Retail Development)",
+    "retrievedAt": null,
+    "publishedRevision": null,
+    "license": "UNKNOWN",
+    "reuseStatus": "Provided as a research lead; not fetched or permission-checked in this environment",
+    "confidence": "UNVERIFIED",
+    "geometryAccuracy": "UNVERIFIED",
+    "processingMethod": "Tenant existence cross-check",
+    "notes": "Source reference was supplied in the product brief. The page/document was not retrieved or reviewed here; no content was copied or geometry extracted."
+  }
+]

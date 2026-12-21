@@ -1,0 +1,272 @@
+[
+  {
+    "id": "n-1f-w",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-1f",
+    "x": -140,
+    "y": 0,
+    "kind": "ENTRANCE",
+    "label": "Marunouchi Entrance (demo)",
+    "spaceId": "sp-1f-marunouchi-entrance"
+  },
+  {
+    "id": "n-1f-c1",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-1f",
+    "x": -40,
+    "y": 0,
+    "kind": "WAYPOINT",
+    "label": "Central Concourse West (demo)",
+    "spaceId": "sp-1f-concourse"
+  },
+  {
+    "id": "n-1f-c2",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-1f",
+    "x": 0,
+    "y": 0,
+    "kind": "WAYPOINT",
+    "label": "Central Concourse (demo)",
+    "spaceId": "sp-1f-concourse"
+  },
+  {
+    "id": "n-1f-gransta",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-1f",
+    "x": 60,
+    "y": 0,
+    "kind": "POI",
+    "label": "GRANSTA (demo)",
+    "spaceId": "sp-1f-gransta"
+  },
+  {
+    "id": "n-1f-e",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-1f",
+    "x": 140,
+    "y": 0,
+    "kind": "ENTRANCE",
+    "label": "Yaesu Entrance (demo)",
+    "spaceId": "sp-1f-yaesu-entrance"
+  },
+  {
+    "id": "n-1f-elev",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-1f",
+    "x": 0,
+    "y": 0,
+    "kind": "ELEVATOR",
+    "label": "Central Elevator (demo)",
+    "spaceId": "sp-1f-elevator-central"
+  },
+  {
+    "id": "n-1f-gate",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-1f",
+    "x": 0,
+    "y": 20,
+    "kind": "GATE",
+    "label": "North Ticket Gates (demo)",
+    "spaceId": "sp-1f-gate-north"
+  },
+  {
+    "id": "n-b1-w",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-b1",
+    "x": -140,
+    "y": 0,
+    "kind": "WAYPOINT",
+    "label": "B1 West (demo)",
+    "spaceId": "sp-b1-corridor"
+  },
+  {
+    "id": "n-b1-c",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-b1",
+    "x": 0,
+    "y": 0,
+    "kind": "WAYPOINT",
+    "label": "B1 Central (demo)",
+    "spaceId": "sp-b1-corridor"
+  },
+  {
+    "id": "n-b1-e",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-b1",
+    "x": 100,
+    "y": 0,
+    "kind": "POI",
+    "label": "Yaesu Underground Mall (demo)",
+    "spaceId": "sp-b1-yaesu-mall"
+  },
+  {
+    "id": "n-b1-elev",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-b1",
+    "x": 0,
+    "y": 0,
+    "kind": "ELEVATOR",
+    "label": "B1 Elevator (demo)",
+    "spaceId": "sp-b1-elevator"
+  },
+  {
+    "id": "n-2f-w",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-2f",
+    "x": -100,
+    "y": 0,
+    "kind": "POI",
+    "label": "Marunouchi Gallery (demo)",
+    "spaceId": "sp-2f-gallery"
+  },
+  {
+    "id": "n-2f-c",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-2f",
+    "x": 0,
+    "y": 0,
+    "kind": "WAYPOINT",
+    "label": "2F Central (demo)",
+    "spaceId": "sp-2f-corridor"
+  },
+  {
+    "id": "n-2f-e",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-2f",
+    "x": 140,
+    "y": 0,
+    "kind": "WAYPOINT",
+    "label": "2F East (demo)",
+    "spaceId": "sp-2f-corridor"
+  },
+  {
+    "id": "n-2f-elev",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-2f",
+    "x": 0,
+    "y": 0,
+    "kind": "ELEVATOR",
+    "label": "2F Elevator (demo)",
+    "spaceId": "sp-2f-elevator"
+  },
+  {
+    "id": "n-3f-w",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-3f",
+    "x": -100,
+    "y": 0,
+    "kind": "POI",
+    "label": "Tokyo Ramen Street (demo)",
+    "spaceId": "sp-3f-ramen"
+  },
+  {
+    "id": "n-3f-c",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-3f",
+    "x": 0,
+    "y": 0,
+    "kind": "WAYPOINT",
+    "label": "3F Central (demo)",
+    "spaceId": "sp-3f-corridor"
+  },
+  {
+    "id": "n-3f-e",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-3f",
+    "x": 70,
+    "y": 0,
+    "kind": "POI",
+    "label": "Tokyo Character Street (demo)",
+    "spaceId": "sp-3f-character"
+  },
+  {
+    "id": "n-3f-elev",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-3f",
+    "x": 0,
+    "y": 0,
+    "kind": "ELEVATOR",
+    "label": "3F Elevator (demo)",
+    "spaceId": "sp-3f-elevator"
+  },
+  {
+    "id": "n-b2-w",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-b2",
+    "x": -100,
+    "y": 0,
+    "kind": "PLATFORM",
+    "label": "Platforms 1-2 (demo)",
+    "spaceId": "sp-b2-platform-1"
+  },
+  {
+    "id": "n-b2-c",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-b2",
+    "x": 0,
+    "y": 0,
+    "kind": "WAYPOINT",
+    "label": "B2 Concourse (demo)",
+    "spaceId": "sp-b2-corridor"
+  },
+  {
+    "id": "n-b2-e",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-b2",
+    "x": 100,
+    "y": 0,
+    "kind": "PLATFORM",
+    "label": "Platforms 3-4 (demo)",
+    "spaceId": "sp-b2-platform-3"
+  },
+  {
+    "id": "n-1f-esc",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-1f",
+    "x": 10,
+    "y": 0,
+    "kind": "ESCALATOR",
+    "label": "Central Escalator (demo)",
+    "spaceId": null
+  },
+  {
+    "id": "n-2f-esc",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-2f",
+    "x": 10,
+    "y": 0,
+    "kind": "ESCALATOR",
+    "label": "2F Escalator (demo)",
+    "spaceId": null
+  },
+  {
+    "id": "n-1f-stairs",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-1f",
+    "x": -10,
+    "y": 0,
+    "kind": "STAIRS",
+    "label": "Central Stairs (demo)",
+    "spaceId": null
+  },
+  {
+    "id": "n-2f-stairs",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-2f",
+    "x": -10,
+    "y": 0,
+    "kind": "STAIRS",
+    "label": "2F Stairs (demo)",
+    "spaceId": null
+  },
+  {
+    "id": "n-b2-stairs",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-b2",
+    "x": 0,
+    "y": 0,
+    "kind": "STAIRS",
+    "label": "B2 Stairs (demo)",
+    "spaceId": null
+  }
+]

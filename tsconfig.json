@@ -1,0 +1,25 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": {
+      "@layera/shared-types": ["packages/shared-types/src/index.ts"],
+      "@layera/spatial-core": ["packages/spatial-core/src/index.ts"],
+      "@layera/navigation-engine": ["packages/navigation-engine/src/index.ts"],
+      "@layera/validation": ["packages/validation/src/index.ts"],
+      "@layera/api-client": ["packages/api-client/src/index.ts"]
+    }
+  },
+  "include": ["packages/*/src/**/*.ts", "apps/api/src/**/*.ts"],
+  "exclude": ["node_modules", "apps/web", "apps/admin", "apps/mobile"]
+}

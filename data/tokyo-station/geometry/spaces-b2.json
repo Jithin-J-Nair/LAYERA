@@ -1,0 +1,95 @@
+[
+  {
+    "id": "sp-b2-platform-1",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-b2",
+    "name": "Platforms 1-2 (schematic)",
+    "nameJa": "1・2番線ホーム",
+    "kind": "PLATFORM",
+    "polygon": [
+      [
+        -140,
+        -35
+      ],
+      [
+        140,
+        -35
+      ],
+      [
+        140,
+        -5
+      ],
+      [
+        -140,
+        -5
+      ]
+    ],
+    "confidence": "DEMONSTRATION",
+    "gated": true,
+    "tenantId": null,
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "sp-b2-platform-3",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-b2",
+    "name": "Platforms 3-4 (schematic)",
+    "nameJa": "3・4番線ホーム",
+    "kind": "PLATFORM",
+    "polygon": [
+      [
+        -140,
+        5
+      ],
+      [
+        140,
+        5
+      ],
+      [
+        140,
+        35
+      ],
+      [
+        -140,
+        35
+      ]
+    ],
+    "confidence": "DEMONSTRATION",
+    "gated": true,
+    "tenantId": null,
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "sp-b2-corridor",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-b2",
+    "name": "B2 Concourse",
+    "nameJa": "B2コンコース",
+    "kind": "CORRIDOR",
+    "polygon": [
+      [
+        -160,
+        -5
+      ],
+      [
+        160,
+        -5
+      ],
+      [
+        160,
+        5
+      ],
+      [
+        -160,
+        5
+      ]
+    ],
+    "confidence": "DEMONSTRATION",
+    "gated": true,
+    "tenantId": null,
+    "createdAt": "",
+    "updatedAt": ""
+  }
+]

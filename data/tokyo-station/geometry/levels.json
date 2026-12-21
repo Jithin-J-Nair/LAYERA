@@ -1,0 +1,113 @@
+[
+  {
+    "id": "lvl-b1",
+    "facilityId": "tokyo-station",
+    "code": "B1",
+    "label": "B1 — Yaesu Underground",
+    "labelJa": "B1 八重洲地下",
+    "elevationM": 0,
+    "elevationConfidence": "DEMONSTRATION",
+    "order": 0,
+    "operator": "Tokyo Station City",
+    "area": "Yaesu",
+    "visible": true,
+    "geometryRef": "geometry/spaces-b1.json",
+    "accessibility": {
+      "stepFree": false,
+      "notes": "No operational access details verified; connector data is demonstrative only."
+    },
+    "neighbors": [
+      "lvl-1f",
+      "lvl-b2"
+    ]
+  },
+  {
+    "id": "lvl-1f",
+    "facilityId": "tokyo-station",
+    "code": "1F",
+    "label": "1F — Central Concourse",
+    "labelJa": "1F 中央コンコース",
+    "elevationM": 0,
+    "elevationConfidence": "DEMONSTRATION",
+    "order": 1,
+    "operator": "JR East",
+    "area": "Central",
+    "visible": true,
+    "geometryRef": "geometry/spaces-1f.json",
+    "accessibility": {
+      "stepFree": false,
+      "notes": "No operational access details verified; connector data is demonstrative only."
+    },
+    "neighbors": [
+      "lvl-b1",
+      "lvl-2f",
+      "lvl-3f"
+    ]
+  },
+  {
+    "id": "lvl-2f",
+    "facilityId": "tokyo-station",
+    "code": "2F",
+    "label": "2F — Marunouchi / Yaesu Galleries",
+    "labelJa": "2F 丸の内・八重洲",
+    "elevationM": 0,
+    "elevationConfidence": "DEMONSTRATION",
+    "order": 2,
+    "operator": "Tokyo Station City",
+    "area": "Marunouchi",
+    "visible": true,
+    "geometryRef": "geometry/spaces-2f.json",
+    "accessibility": {
+      "stepFree": false,
+      "notes": "No operational access details verified; connector data is demonstrative only."
+    },
+    "neighbors": [
+      "lvl-1f",
+      "lvl-3f"
+    ]
+  },
+  {
+    "id": "lvl-3f",
+    "facilityId": "tokyo-station",
+    "code": "3F",
+    "label": "3F — First Avenue / Character Street",
+    "labelJa": "3F キャラストリート",
+    "elevationM": 0,
+    "elevationConfidence": "DEMONSTRATION",
+    "order": 3,
+    "operator": "Tokyo Station First Avenue",
+    "area": "Yaesu",
+    "visible": true,
+    "geometryRef": "geometry/spaces-3f.json",
+    "accessibility": {
+      "stepFree": false,
+      "notes": "No operational access details verified; connector data is demonstrative only."
+    },
+    "neighbors": [
+      "lvl-1f",
+      "lvl-2f"
+    ]
+  },
+  {
+    "id": "lvl-b2",
+    "facilityId": "tokyo-station",
+    "code": "B2",
+    "label": "B2 — Underground Platforms (schematic)",
+    "labelJa": "B2 地下ホーム",
+    "elevationM": 0,
+    "elevationConfidence": "DEMONSTRATION",
+    "order": 4,
+    "operator": "JR East",
+    "area": "Central",
+    "visible": true,
+    "geometryRef": "geometry/spaces-b2.json",
+    "accessibility": {
+      "stepFree": false,
+      "notes": "No operational access details verified; connector data is demonstrative only."
+    },
+    "neighbors": [
+      "lvl-b1",
+      "lvl-1f"
+    ]
+  }
+]

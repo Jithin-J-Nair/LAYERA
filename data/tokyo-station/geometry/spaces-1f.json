@@ -1,0 +1,281 @@
+[
+  {
+    "id": "sp-1f-concourse",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-1f",
+    "name": "Central Concourse",
+    "nameJa": "中央コンコース",
+    "kind": "CORRIDOR",
+    "polygon": [
+      [
+        -160,
+        -25
+      ],
+      [
+        160,
+        -25
+      ],
+      [
+        160,
+        25
+      ],
+      [
+        -160,
+        25
+      ]
+    ],
+    "confidence": "DEMONSTRATION",
+    "gated": false,
+    "tenantId": null,
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "sp-1f-yaesu-entrance",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-1f",
+    "name": "Yaesu Entrance",
+    "nameJa": "八重洲口",
+    "kind": "ENTRANCE",
+    "polygon": [
+      [
+        120,
+        -30
+      ],
+      [
+        160,
+        -30
+      ],
+      [
+        160,
+        30
+      ],
+      [
+        120,
+        30
+      ]
+    ],
+    "confidence": "DEMONSTRATION",
+    "gated": false,
+    "tenantId": null,
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "sp-1f-marunouchi-entrance",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-1f",
+    "name": "Marunouchi Entrance",
+    "nameJa": "丸の内口",
+    "kind": "ENTRANCE",
+    "polygon": [
+      [
+        -160,
+        -30
+      ],
+      [
+        -120,
+        -30
+      ],
+      [
+        -120,
+        30
+      ],
+      [
+        -160,
+        30
+      ]
+    ],
+    "confidence": "DEMONSTRATION",
+    "gated": false,
+    "tenantId": null,
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "sp-1f-gransta",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-1f",
+    "name": "GRANSTA (schematic)",
+    "nameJa": "グランスタ",
+    "kind": "SHOP",
+    "polygon": [
+      [
+        20,
+        -20
+      ],
+      [
+        100,
+        -20
+      ],
+      [
+        100,
+        20
+      ],
+      [
+        20,
+        20
+      ]
+    ],
+    "confidence": "DEMONSTRATION",
+    "gated": false,
+    "tenantId": "ten-gransta",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "sp-1f-info",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-1f",
+    "name": "Information Counter",
+    "nameJa": "案内所",
+    "kind": "INFO",
+    "polygon": [
+      [
+        -10,
+        -8
+      ],
+      [
+        10,
+        -8
+      ],
+      [
+        10,
+        8
+      ],
+      [
+        -10,
+        8
+      ]
+    ],
+    "confidence": "DEMONSTRATION",
+    "gated": false,
+    "tenantId": null,
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "sp-1f-restroom-1f",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-1f",
+    "name": "Restrooms 1F",
+    "nameJa": "トイレ",
+    "kind": "RESTROOM",
+    "polygon": [
+      [
+        60,
+        15
+      ],
+      [
+        84,
+        15
+      ],
+      [
+        84,
+        25
+      ],
+      [
+        60,
+        25
+      ]
+    ],
+    "confidence": "DEMONSTRATION",
+    "gated": false,
+    "tenantId": null,
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "sp-1f-elevator-central",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-1f",
+    "name": "Central Elevator",
+    "nameJa": "中央エレベーター",
+    "kind": "ELEVATOR",
+    "polygon": [
+      [
+        -5,
+        -5
+      ],
+      [
+        5,
+        -5
+      ],
+      [
+        5,
+        5
+      ],
+      [
+        -5,
+        5
+      ]
+    ],
+    "confidence": "DEMONSTRATION",
+    "gated": false,
+    "tenantId": null,
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "sp-1f-gate-north",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-1f",
+    "name": "North Ticket Gates (schematic)",
+    "nameJa": "北改札",
+    "kind": "GATE",
+    "polygon": [
+      [
+        -40,
+        20
+      ],
+      [
+        40,
+        20
+      ],
+      [
+        40,
+        30
+      ],
+      [
+        -40,
+        30
+      ]
+    ],
+    "confidence": "DEMONSTRATION",
+    "gated": true,
+    "tenantId": null,
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "sp-unmapped-north",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-1f",
+    "name": "Unmapped Area — North Wing",
+    "nameJa": "未整備エリア",
+    "kind": "UNMAPPED",
+    "polygon": [
+      [
+        -160,
+        30
+      ],
+      [
+        160,
+        30
+      ],
+      [
+        160,
+        55
+      ],
+      [
+        -160,
+        55
+      ]
+    ],
+    "confidence": "UNVERIFIED",
+    "gated": null,
+    "tenantId": null,
+    "createdAt": "",
+    "updatedAt": ""
+  }
+]

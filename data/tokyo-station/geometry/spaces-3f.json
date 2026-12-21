@@ -1,0 +1,126 @@
+[
+  {
+    "id": "sp-3f-character",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-3f",
+    "name": "Tokyo Character Street (schematic)",
+    "nameJa": "東京キャラクターストリート",
+    "kind": "SHOP",
+    "polygon": [
+      [
+        0,
+        -25
+      ],
+      [
+        140,
+        -25
+      ],
+      [
+        140,
+        25
+      ],
+      [
+        0,
+        25
+      ]
+    ],
+    "confidence": "DEMONSTRATION",
+    "gated": false,
+    "tenantId": "ten-character-street",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "sp-3f-ramen",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-3f",
+    "name": "Tokyo Ramen Street (schematic)",
+    "nameJa": "東京ラーメンストリート",
+    "kind": "SHOP",
+    "polygon": [
+      [
+        -140,
+        -25
+      ],
+      [
+        -20,
+        -25
+      ],
+      [
+        -20,
+        25
+      ],
+      [
+        -140,
+        25
+      ]
+    ],
+    "confidence": "DEMONSTRATION",
+    "gated": false,
+    "tenantId": "ten-ramen-street",
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "sp-3f-corridor",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-3f",
+    "name": "3F Corridor",
+    "nameJa": "3F通路",
+    "kind": "CORRIDOR",
+    "polygon": [
+      [
+        -160,
+        -8
+      ],
+      [
+        160,
+        -8
+      ],
+      [
+        160,
+        8
+      ],
+      [
+        -160,
+        8
+      ]
+    ],
+    "confidence": "DEMONSTRATION",
+    "gated": false,
+    "tenantId": null,
+    "createdAt": "",
+    "updatedAt": ""
+  },
+  {
+    "id": "sp-3f-elevator",
+    "facilityId": "tokyo-station",
+    "levelId": "lvl-3f",
+    "name": "3F Elevator",
+    "nameJa": "3Fエレベーター",
+    "kind": "ELEVATOR",
+    "polygon": [
+      [
+        -5,
+        -5
+      ],
+      [
+        5,
+        -5
+      ],
+      [
+        5,
+        5
+      ],
+      [
+        -5,
+        5
+      ]
+    ],
+    "confidence": "DEMONSTRATION",
+    "gated": false,
+    "tenantId": null,
+    "createdAt": "",
+    "updatedAt": ""
+  }
+]

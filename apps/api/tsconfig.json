@@ -1,0 +1,22 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "CommonJS",
+    "moduleResolution": "node",
+    "outDir": "dist",
+    "baseUrl": ".",
+    "noEmit": false,
+    "emitDecoratorMetadata": true,
+    "experimentalDecorators": true,
+    "strictPropertyInitialization": false,
+    "paths": {
+      "@layera/shared-types": ["../../packages/shared-types/src/index.ts"],
+      "@layera/spatial-core": ["../../packages/spatial-core/src/index.ts"],
+      "@layera/navigation-engine": ["../../packages/navigation-engine/src/index.ts"],
+      "@layera/validation": ["../../packages/validation/src/index.ts"],
+      "@layera/geospatial-import": ["../../packages/geospatial-import/src/index.ts"]
+    }
+  },
+  "include": ["src/**/*.ts", "../../packages/shared-types/src/**/*.ts", "../../packages/spatial-core/src/**/*.ts", "../../packages/navigation-engine/src/**/*.ts", "../../packages/validation/src/**/*.ts", "../../packages/geospatial-import/src/**/*.ts"]
+}

@@ -1,0 +1,46 @@
+[
+  {
+    "id": "584c6f0e-2587-41e4-87e3-2d98ec1c7a4b",
+    "at": "2026-12-21T07:46:38.560Z",
+    "type": "search",
+    "facilityId": null,
+    "payload": {
+      "query": "ramen",
+      "resultCount": 0
+    }
+  },
+  {
+    "id": "99726e10-6d59-47ec-832b-c161fa001a52",
+    "at": "2026-12-21T07:46:38.577Z",
+    "type": "route",
+    "facilityId": "tokyo-station",
+    "payload": {
+      "from": "n-1f-w",
+      "to": "n-3f-e",
+      "mode": "STEP_FREE",
+      "found": false
+    }
+  },
+  {
+    "id": "2cd367ff-349f-47db-8cf9-f1aefe6cfd82",
+    "at": "2026-12-21T07:46:44.351Z",
+    "type": "search",
+    "facilityId": null,
+    "payload": {
+      "query": "ramen",
+      "resultCount": 0
+    }
+  },
+  {
+    "id": "d7103b8d-23ce-49d9-98ed-c1b0c58098a0",
+    "at": "2026-12-21T07:46:44.365Z",
+    "type": "route",
+    "facilityId": "tokyo-station",
+    "payload": {
+      "from": "n-1f-w",
+      "to": "n-3f-e",
+      "mode": "STEP_FREE",
+      "found": false
+    }
+  }
+]
