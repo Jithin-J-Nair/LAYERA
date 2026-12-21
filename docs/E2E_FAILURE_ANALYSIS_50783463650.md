@@ -1,0 +1,18 @@
+# Browser E2E failure analysis — run 50783463650
+
+**Inspected revision:** `1880efe390f74c55b04d6a9eea1b33c187f51df4` (`arena/04f6b8e3-layera`).
+
+## Evidence available
+
+- `quality` passed: install, lint, unit tests, spatial validation, and builds all completed.
+- `postgres-postgis` passed: the disposable PostgreSQL/PostGIS service initialized, migrations and DB integration tests ran, and builds completed.
+- `browser-e2e` initialized its service container, installed dependencies, initialized its isolated PostGIS DB, built the API, installed Chromium, and started `npm run test:e2e`.
+- The sole browser spec is `tests/e2e/spatial-workflow.spec.ts`.
+- The exact surfaced failure is **`Test timeout of 180000ms exceeded`**. CI annotations do not name a failing locator/assertion or an in-progress test step. This is a test-level timeout, not a reported assertion failure.
+- The API, public web and Studio dev servers each reported ready and served their root route in captured annotations. Their captured tails do not contain useful per-request traffic or the E2E progress checkpoints.
+- Artifact `playwright-e2e-artifacts` exists (`17430311701`, 35,824,113 bytes), but `gh run download` and `gh run view --log-failed` both fail with EOF while following GitHub's temporary `*.blob.core.windows.net` / `results-receiver.actions.githubusercontent.com` URLs. Those hosts are not reachable from this environment. Therefore screenshots, trace, video, HTML report, full runner log, last executed browser action, console messages and network trace could not be inspected here.
+- This sandbox has no installed browser binary/cache (checked before trying local reproduction); only Playwright's test runner package is installed. A browser reproduction cannot be run locally without obtaining Chromium. The earlier attempt to download Playwright Chromium failed with `ECONNRESET` to `cdn.playwright.dev`.
+
+## Finding
+
+**Root cause is not established from available evidence.** The CI run proves the browser test started and exceeded its 180-second test budget, but not whether it stalled in application behavior, a locator/action, a rendering wait, or test orchestration. The prior failure report is insufficient to justify changing application code or increasing timeouts. No E2E change is justified from this evidence alone. Next diagnostic increment should persist a last-checkpoint marker and capture browser request/response failures and per-step timings in the JSON report/annotations so a constrained-runner timeout identifies its exact step; retain the real workflow assertions.
