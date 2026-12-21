@@ -108,6 +108,9 @@ jobs:
           npm run db:migrate
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      - name: Publish detailed browser failure annotation
+        if: failure()
+        run: node scripts/ci/report-playwright-failure.cjs
       - name: Upload browser traces, screenshots, video, and HTML report
         if: always()
         uses: actions/upload-artifact@v4
