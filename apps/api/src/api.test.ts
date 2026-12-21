@@ -34,6 +34,17 @@ describe("LAYERA API foundations",()=>{
     expect(findRoute(graph,"s","g",{mode:"FASTEST"})?.nodes).toEqual(["s","b","g"]);
     expect(findRoute(graph,"s","g",{mode:"SHORTEST"})?.nodes).toEqual(["s","a","g"]);
   });
+  it("uses an admissible shortest-path search across floors with independent local origins",()=>{
+    const ns:RoutingNode[]=[
+      {id:"s",facilityId:"f",levelId:"1",x:0,y:0,kind:"WAYPOINT",label:"Start",spaceId:null},
+      {id:"x",facilityId:"f",levelId:"1",x:0,y:0,kind:"ELEVATOR",label:"Lift",spaceId:null},
+      {id:"g",facilityId:"f",levelId:"2",x:100,y:0,kind:"POI",label:"Goal",spaceId:null},
+    ];
+    const mk=(id:string,from:string,to:string,distanceM:number):RoutingEdge=>({id,facilityId:"f",from,to,distanceM,durationS:distanceM,stepFree:true,hasStairs:false,hasEscalator:false,hasElevator:id==="xg",ticketGate:false,restricted:false,bidirectional:false,slope:"FLAT",widthM:null,verified:true});
+    const graph=buildGraph(ns,[mk("direct","s","g",101),mk("s-lift","s","x",1),mk("lift-goal","x","g",3)]);
+    expect(findRoute(graph,"s","g",{mode:"SHORTEST"})?.edges).toEqual(["s-lift","lift-goal"]);
+    expect(findRoute(graph,"s","g",{mode:"SHORTEST"})?.distanceM).toBe(4);
+  });
   it("requires verified step-free edges",()=>{
     const graph=buildGraph(nodes,edges.map(e=>e.id==="bc"?{...e,verified:false}:e));
     expect(findRoute(graph,"a","c",{mode:"STEP_FREE"})).toBeNull();

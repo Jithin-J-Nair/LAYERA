@@ -8,7 +8,7 @@ LAYERA is a TypeScript npm-workspaces monorepo. `apps/api` is a NestJS HTTP API;
 
 ## Runtime boundaries
 - Public reads: facility, levels, spaces, place search/details, scene manifest/level, sources.
-- Routing: A* graph engine over fixture nodes and edges; step-free modes filter to verified accessible edges.
+- Routing: Dijkstra shortest-path engine over the declared graph costs; step-free modes hard-filter to verified accessible edges. XY coordinates are not treated as globally aligned across floors.
 - Admin: JWT login (environment-configured admin credentials), role guard, mutations, audit trail, metadata-only import registration, publish version bump.
 - Assistant: deterministic, data-grounded answer path; no provider model/tool-calling implementation yet.
 

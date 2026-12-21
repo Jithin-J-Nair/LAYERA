@@ -1,4 +1,4 @@
-// LAYERA navigation-engine: A* / Dijkstra over the walkable graph.
+// LAYERA navigation-engine: optimal Dijkstra routing over the walkable graph.
 // Accessibility constraints are hard filters: step-free routes never traverse
 // stairs/escalators/restricted edges. Unverified edges are excluded from
 // step-free mode (only VERIFIED accessible connections are promised).
@@ -54,11 +54,6 @@ function edgeCost(e: RoutingEdge, mode: RouteOptions["mode"], speed: number): nu
   }
 }
 
-function heuristic(a: RoutingNode, b: RoutingNode): number {
-  const dx = a.x - b.x, dy = a.y - b.y;
-  return Math.sqrt(dx * dx + dy * dy);
-}
-
 export function findRoute(graph: Graph, fromId: string, toId: string, opts: RouteOptions): RouteResult | null {
   const speed = opts.walkingSpeedMps ?? 1.2;
   if (!graph.nodes.has(fromId) || !graph.nodes.has(toId)) return null;
@@ -69,9 +64,12 @@ export function findRoute(graph: Graph, fromId: string, toId: string, opts: Rout
   const gScore = new Map<string, number>();
   const cameFrom = new Map<string, { prev: string; edge: RoutingEdge }>();
   const closed = new Set<string>();
-  const goal = graph.nodes.get(toId)!;
   gScore.set(fromId, 0);
-  const estimate = (node: RoutingNode) => opts.mode === "SHORTEST" ? heuristic(node, goal) : 0; // duration attributes may vary; zero keeps time heuristics admissible.
+  // Floor coordinates can have independent local origins and vertical connectors can be
+  // shorter than the horizontal XY separation. Until the graph declares one aligned 3D
+  // metric CRS, an XY heuristic can overestimate and make A* return a non-shortest route.
+  // Use Dijkstra (zero heuristic) to preserve optimality for every supported cost mode.
+  const estimate = (_node: RoutingNode) => 0;
   open.set(fromId, estimate(graph.nodes.get(fromId)!));
   while (open.size > 0) {
     // pick min f

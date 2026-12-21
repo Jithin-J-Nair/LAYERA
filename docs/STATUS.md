@@ -3,7 +3,7 @@
 | Capability | Status | Evidence / blocker |
 |---|---|---|
 | Monorepo/shared types/core packages | IMPLEMENTED | npm workspaces and reusable packages |
-| A* graph routing and hard step-free filters | TESTED | Six unit tests; API calculation verified against demo graph; all current graph edges unverified so accessibility route must fail |
+| Dijkstra graph routing and hard step-free filters | TESTED | Unit/integration coverage; shortest-path uses zero heuristic because floor-local XY origins are not globally aligned; current fixture edges are unverified so step-free route must fail |
 | Tokyo facility demo geometry | IMPLEMENTED | 5 levels, 23 synthetic polygons, 5 demonstration directory records, 27 nodes/24 demo edges. Explicitly not actual station geometry and not suitable for directions |
 | Official-source provenance research | IN PROGRESS | Official JR East, Tokyo Station City, GRANSTA and First Avenue pages reviewed 2026-12-21; descriptive facts only. GRANSTA terms restrict content reuse; other map reuse permissions remain unknown. No map geometry imported. See `docs/OFFICIAL_SOURCE_RESEARCH.md` |
 | Nest API read endpoints | BUILT / DB-backed | API/web/admin builds pass; current API runtime was not started because no database server is available |
@@ -19,7 +19,8 @@
 | Android app/APK | BLOCKED | Android SDK/Gradle missing; no project/artifact |
 | Offline packs | NOT_STARTED | — |
 | Docker/PostGIS deployment | BLOCKED | Docker unavailable; no deployment |
-| Automated tests | TESTED | `npm test`: 12 passing tests including embedded Postgres/PostGIS migration/repository tests; API HTTP/e2e against production image remains untested |
+| Facility data completeness report | IMPLEMENTED / TESTED | `npm run validate:spatial` reports verified/unverified tenant positions, missing or mismatched floors/locations, duplicate names, source/licence gaps, and geometry confidence counts; this is a coverage inventory, not proof of spatial accuracy |
+| Automated tests | TESTED | Current local baseline: `npm test`: 26 passing tests across 5 files; API HTTP/E2E against production image remains untested |
 | Dependency audit | IN_PROGRESS | `npm audit --omit=dev` reports 0; full audit reports 3 moderate dev-toolchain advisories (`@nestjs/cli`, `glob`, `minimatch`) pending triage |
 
 ## Separate completion metrics

@@ -1,5 +1,6 @@
 # Known Limitations / Blockers
 
+- `npm run validate:spatial` now includes a data-completeness summary, but the report only counts the current files and evidence fields; it cannot prove facility-wide completeness or spatial correctness. Current Tokyo fixture report: 0/5 verified tenant records/positions, 0/23 verified geometry features, 5 tenant source records with restricted or unknown reuse licenses, and all 22 explicitly demonstration-marked polygons remain non-navigable.
 - Tokyo Station interior model is synthetic DEMONSTRATION data. None of its polygon placements, tenant-zone positioning, level heights, entrance alignment or routing links are verified or suitable for wayfinding. No station completeness claim is made.
 - Official pages were reviewed 2026-12-21 for descriptive facts only (see `docs/OFFICIAL_SOURCE_RESEARCH.md`). No map artwork or geometry was copied. GRANSTA site terms prohibit reuse without permission; other official map reuse rights remain UNKNOWN and require permission review.
 - PostgreSQL/PostGIS repository and migration path are implemented and exercised against embedded PGlite/PostGIS, but the sandbox has no Docker/standalone PostgreSQL binaries, so the production PostGIS container was not smoke-tested here. API reads use an in-process snapshot loaded at startup; run one API replica until cache invalidation is implemented.
