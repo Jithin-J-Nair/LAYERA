@@ -11,7 +11,7 @@ test('browser workflow: demo facility upload, recovery, edit, 3D, approval, publ
  await expect(page.getByRole('heading',{name:'Overview'})).toBeVisible();await page.getByRole('button',{name:'Create LAYERA DEMO FACILITY'}).click();
  await expect(page.getByText('Synthetic LAYERA DEMO FACILITY created. No real-world dimensions or place claims.')).toBeVisible();
  const facilitySelect=page.getByLabel('Active facility');await facilitySelect.selectOption({label:'LAYERA DEMO FACILITY'});
- await page.getByLabel('Floor').selectOption({label:/D1/});const levelId=await page.getByLabel('Floor').inputValue();
+ const firstFloor=await page.getByLabel('Floor').locator('option').filter({hasText:'DEMO FLOOR 1'}).getAttribute('value');if(!firstFloor)throw new Error('Synthetic D1 floor was not listed in Studio');await page.getByLabel('Floor').selectOption(firstFloor);const levelId=firstFloor;
  const featureCollection=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures','demo-floor.geojson'),'utf8'));featureCollection.features[0].properties.levelId=levelId;
  await page.getByLabel('Floor-plan file').setInputFiles({name:'demo-floor.geojson',mimeType:'application/geo+json',buffer:Buffer.from(JSON.stringify(featureCollection))});await page.getByRole('button',{name:'Upload & inspect'}).click();await expect(page.getByText(/demo-floor.geojson loaded as GEOJSON/)).toBeVisible();
  await expect(page.getByRole('button',{name:/DEMO COFFEE/})).toBeVisible();await page.getByLabel('Name').fill('DEMO COFFEE ORIGINAL');
