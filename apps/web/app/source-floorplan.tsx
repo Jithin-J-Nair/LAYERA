@@ -11,7 +11,7 @@ const fmt=(n:number)=>Number(n.toFixed(2));
 const points=(ring:Point[])=>ring.map(([x,y])=>`${fmt(x)},${fmt(-y)}`).join(' ');
 function collectCoords(f:SourceFloor):Point[]{return [...f.spaces.flatMap(s=>s.rings.flat()),...f.outline.flat(2),...f.drawings.flat(),...f.fixtures.flatMap(x=>x.rings.flat()),...f.openings.flatMap(x=>x.line)];}
 export default function SourceFloorplan({floor,selectedId,onSelect,showDetail}:{floor:SourceFloor;selectedId:string|null;onSelect:(id:string)=>void;showDetail:boolean}){
- const coords=useMemo(()=>collectCoords(floor),[floor]);const bounds=useMemo(()=>{const xs=coords.map(p=>p[0]),ys=coords.map(p=>p[1]);const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);const pad=Math.max(maxX-minX,maxY-minY)*.035;return{x:minX-pad,y:-maxY-pad,width:maxX-minX+pad*2,height:maxY-minY+pad*2}},[coords]);
+ const coords=useMemo(()=>collectCoords(floor).filter(p=>Array.isArray(p)&&p.length>=2&&Number.isFinite(p[0])&&Number.isFinite(p[1])),[floor]);const bounds=useMemo(()=>{if(!coords.length)return{x:-1,y:-1,width:2,height:2};const xs=coords.map(p=>p[0]),ys=coords.map(p=>p[1]);const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);const pad=Math.max(maxX-minX,maxY-minY)*.035;return{x:minX-pad,y:-maxY-pad,width:maxX-minX+pad*2,height:maxY-minY+pad*2}},[coords]);
  const [zoom,setZoom]=useState(1);const [pan,setPan]=useState<Point>([0,0]);const [drag,setDrag]=useState<{x:number;y:number;pan:Point}|null>(null);
  useEffect(()=>{const reset=()=>{setZoom(1);setPan([0,0])};window.addEventListener('layera:reset',reset);return()=>window.removeEventListener('layera:reset',reset)},[]);
  const view={x:bounds.x+pan[0],y:bounds.y+pan[1],width:bounds.width/zoom,height:bounds.height/zoom};
@@ -22,7 +22,7 @@ export default function SourceFloorplan({floor,selectedId,onSelect,showDetail}:{
    {showDetail&&floor.fixtures.map((fixture,i)=>fixture.rings.map((ring,j)=><polygon key={`fixture-${i}-${j}`} points={points(ring)} fill="#a9b5b0" stroke="#71827d" strokeWidth={Math.max(bounds.width,bounds.height)*.0007}/>))}
    {showDetail&&floor.openings.map((opening,i)=><polyline key={`opening-${i}`} points={points(opening.line)} fill="none" stroke="#d29156" strokeWidth={Math.max(bounds.width,bounds.height)*.002} />)}
    {floor.spaces.map((space,i)=>{const id=`${floor.id}-${i}`;return <g key={id} data-space-id={id} role="button" aria-label={`${space.category}${space.name?`: ${space.name}`:''}`} tabIndex={0} onClick={()=>onSelect(id)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' ')onSelect(id)}} style={{cursor:'pointer'}}>{space.rings.map((ring,j)=><polygon key={j} points={points(ring)} fill={selectedId===id?'#08a79b':palette[space.category]||'#d7d9d5'} fillOpacity={selectedId===id?1:.88} stroke={selectedId===id?'#075d59':'#65736f'} strokeWidth={selectedId===id?Math.max(bounds.width,bounds.height)*.002:.65} vectorEffect="non-scaling-stroke" />)}</g>})}
-  <text x={view.x+bounds.width*.025} y={view.y+bounds.height*.055} className="floorplan-title">TOKYO STATION · {floor.id} · SOURCE-DERIVED INDOOR PLAN</text>
-  <text x={view.x+bounds.width*.025} y={view.y+bounds.height*.09} className="floorplan-caption">Partial MLIT indoor-map data · geometry not field-verified · not for wayfinding</text>
+  <text x={view.x+view.width*.025} y={view.y+view.height*.055} className="floorplan-title">TOKYO STATION · {floor.id} · SOURCE-DERIVED INDOOR PLAN</text>
+  <text x={view.x+view.width*.025} y={view.y+view.height*.09} className="floorplan-caption">Partial MLIT indoor-map data · geometry not field-verified · not for wayfinding</text>
  </svg>;
 }
