@@ -23,7 +23,7 @@ The source bundle was obtained from [`winebarrel/station3d`](https://github.com/
 - **3D city context:** 出典：「3D都市モデル（Project PLATEAU）千代田区（2025年度）」（国土交通省） <https://www.geospatial.jp/ckan/dataset/plateau-13101-chiyoda-ku-2025> を加工して作成。 Upstream documents PLATEAU Site Policy / Public Data Terms v1.0, CC BY 4.0-compatible.
 - The upstream repository's **code** is CC0, but these data files are explicitly excluded from that code license and remain governed by the source data licenses above.
 
-LAYERA modifications: the source dataset is retained as a separate immutable reference bundle; LAYERA maps its indoor `spaces` polygons into its spatial record model and displays a subset of the upstream categories. No LAYERA field verification is implied.
+LAYERA modifications: the source dataset is retained as an immutable reference bundle. The Explorer displays the raw source floor outline, space polygons, drawing linework, fixtures and openings in a pan/zoom 2D plan, with a separate axonometric preview built from the same polygons. Axonometric floor separation is illustrative display spacing, not surveyed elevation. The spatial records use `UNVERIFIED` confidence; no LAYERA field verification is implied.
 
 ## User-provided visual reference
 
