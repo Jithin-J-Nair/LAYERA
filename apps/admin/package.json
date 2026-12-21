@@ -8,10 +8,13 @@
     "start": "next start -H 0.0.0.0 -p 3001"
   },
   "dependencies": {
+    "@layera/shared-types": "0.1.0",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "@layera/shared-types": "0.1.0"
+    "three": "^0.169.0"
   },
   "devDependencies": {
     "@types/react": "19.3.4",

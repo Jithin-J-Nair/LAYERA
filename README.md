@@ -4,14 +4,15 @@
 
 LAYERA is a spatial-intelligence platform prototype for interactive facility models and navigation. The current integrated slice includes a NestJS API, TypeScript shared spatial/routing packages, a Next.js + React Three Fiber explorer, and LAYERA STUDIO prototype.
 
-> **Data warning:** the current Tokyo Station shapes, level elevations, tenant-zone placements and graph connections are synthetic demonstration fixtures, not verified geometry. Do not use the app for real-world wayfinding. Source URLs in the provenance ledger are research leads supplied in the brief; they have not been fetched or reuse-authorized.
+> **Data warning:** Tokyo Station official pages were reviewed for descriptive facts, but no station geometry, shop positions, or routes were imported. Existing shapes, level elevations, tenant placements, and graph connections remain synthetic demonstration fixtures and must not be used for real-world wayfinding. GRANSTA site terms restrict content reuse; permissions for other map content are unconfirmed. See `docs/OFFICIAL_SOURCE_RESEARCH.md`.
 
 ## Run locally
 
-Requirements: Node.js 20+ and npm. From repository root:
+Requirements: Node.js 20+, npm, and PostgreSQL 16 + PostGIS 3.4. Copy `.env.example` to `.env`, provide valid database/admin/JWT settings, then run `npm run db:migrate` before starting the API. `docker compose up --build` starts PostGIS, API, Explorer, and Studio with migrations applied automatically. See [database setup](docs/DATABASE.md).
 
 ```sh
 npm install
+npm run db:migrate
 npm run dev --workspace @layera/api
 npm run dev --workspace @layera/web
 npm run dev --workspace @layera/admin
@@ -30,7 +31,7 @@ npm run build --workspace @layera/web
 npm run build --workspace @layera/admin
 ```
 
-PostGIS schema: `apps/api/migrations/001_initial.sql`. Docker Compose exists but was not run in the current environment. The API currently reads source-controlled JSON fixtures; Postgres persistence is not yet connected.
+PostgreSQL/PostGIS schema and checksum migrations are in `apps/api/migrations/`; see `docs/DATABASE.md`. Docker Compose production-image startup was not run in this environment. The API does not seed or read JSON fixtures for persistence.
 
 ## Current capability boundary
 

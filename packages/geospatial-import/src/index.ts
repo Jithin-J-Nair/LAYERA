@@ -1,3 +1,6 @@
+export * from "./formats";
+export * from "./svg";
+
 import type { Space } from "@layera/shared-types";
 
 export type ImportGeometry = {
@@ -19,9 +22,7 @@ const ID = /^[a-zA-Z0-9_-]{1,64}$/;
  * No reprojection, scale inference, geometry repair, snapping, or metric claims are made.
  */
 export function stageLocalGeoJson(input: unknown, options: { facilityId: string; allowedLevelIds: string[]; now?: string }): { spaces: StagedSpace[]; warnings: string[] } {
-  if (!input || typeof input !== "object" || (input as any).type !== "FeatureCollection" || !Array.isArray((input as any).features)) {
-    throw new Error("Expected a GeoJSON FeatureCollection");
-  }
+  if (!input || typeof input !== "object" || (input as any).type !== "FeatureCollection" || !Array.isArray((input as any).features)) throw new Error("Expected a GeoJSON FeatureCollection");
   const fc = input as ImportGeometry;
   if (fc.features.length < 1 || fc.features.length > 5000) throw new Error("FeatureCollection must contain 1 to 5000 features");
   if (!ID.test(options.facilityId)) throw new Error("Invalid facility id");
@@ -29,9 +30,7 @@ export function stageLocalGeoJson(input: unknown, options: { facilityId: string;
   const now = options.now ?? new Date().toISOString();
   const ids = new Set<string>();
   const spaces: StagedSpace[] = fc.features.map((feature, index) => {
-    if (!feature || feature.type !== "Feature" || !feature.geometry || feature.geometry.type !== "Polygon") {
-      throw new Error(`Feature ${index} must contain a Polygon geometry`);
-    }
+    if (!feature || feature.type !== "Feature" || !feature.geometry || feature.geometry.type !== "Polygon") throw new Error(`Feature ${index} must contain a Polygon geometry`);
     const props = feature.properties ?? {};
     const id = String(props.id ?? feature.id ?? "");
     const levelId = String(props.levelId ?? "");
@@ -47,9 +46,7 @@ export function stageLocalGeoJson(input: unknown, options: { facilityId: string;
     const raw = rings[0] as unknown[];
     if (raw.length < 4 || raw.length > 10000) throw new Error(`Feature ${id} polygon ring must contain 4 to 10000 coordinates`);
     const polygon: [number, number][] = raw.map((point: any) => {
-      if (!Array.isArray(point) || point.length < 2 || !Number.isFinite(point[0]) || !Number.isFinite(point[1]) || Math.abs(point[0]) > 1_000_000 || Math.abs(point[1]) > 1_000_000) {
-        throw new Error(`Feature ${id} has invalid local coordinates`);
-      }
+      if (!Array.isArray(point) || point.length < 2 || !Number.isFinite(point[0]) || !Number.isFinite(point[1]) || Math.abs(point[0]) > 1_000_000 || Math.abs(point[1]) > 1_000_000) throw new Error(`Feature ${id} has invalid local coordinates`);
       return [point[0], point[1]];
     });
     if (polygon[0][0] !== polygon[polygon.length - 1][0] || polygon[0][1] !== polygon[polygon.length - 1][1]) throw new Error(`Feature ${id} polygon ring must be closed`);

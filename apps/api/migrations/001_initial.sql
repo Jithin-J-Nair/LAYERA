@@ -38,4 +38,3 @@ CREATE TABLE IF NOT EXISTS analytics_events (id uuid PRIMARY KEY DEFAULT gen_ran
 CREATE TABLE IF NOT EXISTS issue_reports (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), facility_id text REFERENCES facilities(id), type text NOT NULL, description text NOT NULL, status text NOT NULL DEFAULT 'OPEN', created_at timestamptz NOT NULL DEFAULT now());
 CREATE TABLE IF NOT EXISTS audit_logs (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), at timestamptz NOT NULL DEFAULT now(), actor text NOT NULL, action text NOT NULL, entity text NOT NULL, entity_id text NOT NULL, detail text NOT NULL);
 CREATE TABLE IF NOT EXISTS schema_migrations (filename text PRIMARY KEY, checksum text NOT NULL, applied_at timestamptz NOT NULL DEFAULT now());
-SQL

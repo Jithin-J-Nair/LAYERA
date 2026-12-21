@@ -1,112 +1,99 @@
-// Data store: PostgreSQL when DATABASE_URL is set, else file-based JSON (dev fallback).
-// All reads/writes go through this module so the API works with or without Docker.
-
-import * as fs from "fs";
-import * as path from "path";
 import { Pool } from "pg";
 import type { Facility, Level, Space, Tenant, RoutingNode, RoutingEdge, SourceRecord, AuditEntry, AnalyticsEvent } from "@layera/shared-types";
 
-const REPO_ROOT = path.resolve(process.cwd(), process.cwd().endsWith("/apps/api") ? "../.." : ".");
-const DATA_ROOT = path.resolve(REPO_ROOT, "data/tokyo-station");
-const RUNTIME_DIR = path.resolve(REPO_ROOT, "data/runtime");
 const DATABASE_URL = process.env.DATABASE_URL;
+export let pool: any = DATABASE_URL ? new Pool({ connectionString: DATABASE_URL, max: Number(process.env.DB_POOL_MAX || 10), idleTimeoutMillis: 30_000, connectionTimeoutMillis: 5_000 }) : null;
+/** Test-only injection point used by the in-process Postgres/PostGIS integration suite. */
+export function configurePoolForTests(testPool: any) { if (process.env.NODE_ENV !== "test") throw new Error("Test pool injection is only allowed in test mode"); pool = testPool; }
 
-let pool: Pool | null = null;
-if (DATABASE_URL) {
-  pool = new Pool({ connectionString: DATABASE_URL });
+let facilities: Facility[] = [], levels: Level[] = [], spaces: Space[] = [], tenants: Tenant[] = [], nodes: RoutingNode[] = [], edges: RoutingEdge[] = [], sources: SourceRecord[] = [], audit: AuditEntry[] = [], analytics: AnalyticsEvent[] = [], buildings: any[] = [];
+const imports = new Map<string, any>();
+let initialized = false;
+
+function requiredPool(): any {
+  if (!pool) throw new Error("DATABASE_URL is required. JSON/file storage is disabled; configure PostgreSQL/PostGIS before starting the API.");
+  return pool;
 }
-
-function readJson<T>(p: string, fallback: T): T {
-  try {
-    return JSON.parse(fs.readFileSync(p, "utf-8")) as T;
-  } catch {
-    return fallback;
-  }
-}
-
-function writeJson(p: string, data: unknown) {
-  fs.mkdirSync(path.dirname(p), { recursive: true });
-  fs.writeFileSync(p, JSON.stringify(data, null, 2));
-}
-
-function runtimePath(name: string) {
-  return path.join(RUNTIME_DIR, name);
-}
-
-// In-memory caches loaded from data/ + runtime overrides
-let facilities: Facility[] = [];
-let levels: Level[] = [];
-let spaces: Space[] = [];
-let tenants: Tenant[] = [];
-let nodes: RoutingNode[] = [];
-let edges: RoutingEdge[] = [];
-let sources: SourceRecord[] = [];
-let audit: AuditEntry[] = [];
-let analytics: AnalyticsEvent[] = [];
-let imports: Record<string, any> = {};
-
-export function loadStore() {
-  facilities = readJson(path.join(DATA_ROOT, "geometry/facility.json"), []);
-  if (!Array.isArray(facilities)) facilities = [facilities as unknown as Facility];
-  // runtime overrides (admin edits persist here in file mode)
-  const rtFac = readJson<Facility[]>(runtimePath("facilities.json"), []);
-  if (rtFac.length) facilities = rtFac;
-  levels = readJson(path.join(DATA_ROOT, "geometry/levels.json"), []);
-  const rtLvl = readJson<Level[]>(runtimePath("levels.json"), []);
-  if (rtLvl.length) levels = rtLvl;
-  spaces = [];
-  for (const f of ["spaces-b1.json", "spaces-1f.json", "spaces-2f.json", "spaces-3f.json", "spaces-b2.json"]) {
-    spaces.push(...readJson<Space[]>(path.join(DATA_ROOT, "geometry", f), []));
-  }
-  const rtSpaces = readJson<Space[]>(runtimePath("spaces.json"), []);
-  if (rtSpaces.length) spaces = rtSpaces;
-  tenants = readJson(path.join(DATA_ROOT, "tenants/tenants.json"), []);
-  const rtTen = readJson<Tenant[]>(runtimePath("tenants.json"), []);
-  if (rtTen.length) tenants = rtTen;
-  nodes = readJson(path.join(DATA_ROOT, "routing/nodes.json"), []);
-  edges = readJson(path.join(DATA_ROOT, "routing/edges.json"), []);
-  sources = readJson(path.join(DATA_ROOT, "provenance/sources.json"), []);
-  audit = readJson<AuditEntry[]>(runtimePath("audit.json"), []);
-  analytics = readJson<AnalyticsEvent[]>(runtimePath("analytics.json"), []);
-  imports = readJson<Record<string, any>>(runtimePath("imports.json"), {});
-}
-
-function persist() {
-  // The PostGIS repository is not wired yet. Keep prototype mutations durable in file mode
-  // even when DATABASE_URL is present; health reports that SQL is configured but unused.
-  writeJson(runtimePath("facilities.json"), facilities);
-  writeJson(runtimePath("levels.json"), levels);
-  writeJson(runtimePath("spaces.json"), spaces);
-  writeJson(runtimePath("tenants.json"), tenants);
-  writeJson(runtimePath("audit.json"), audit.slice(-500));
-  writeJson(runtimePath("analytics.json"), analytics.slice(-2000));
-  writeJson(runtimePath("imports.json"), imports);
-}
-
-export const store = {
-  get facilities() { return facilities; },
-  get levels() { return levels; },
-  get spaces() { return spaces; },
-  get tenants() { return tenants; },
-  get nodes() { return nodes; },
-  get edges() { return edges; },
-  get sources() { return sources; },
-  get audit() { return audit; },
-  get analytics() { return analytics; },
-  get imports() { return imports; },
-  upsertFacility(f: Facility) {
-    const i = facilities.findIndex((x) => x.id === f.id);
-    if (i >= 0) facilities[i] = f; else facilities.push(f);
-    persist();
-  },
-  upsertTenant(t: Tenant) {
-    const i = tenants.findIndex((x) => x.id === t.id);
-    if (i >= 0) tenants[i] = t; else tenants.push(t);
-    persist();
-  },
-  addAudit(e: AuditEntry) { audit.push(e); persist(); },
-  addAnalytics(e: AnalyticsEvent) { analytics.push(e); persist(); },
-  setImport(id: string, v: any) { imports[id] = v; persist(); },
-  getImport(id: string) { return imports[id]; },
-  pool,
+const json = <T>(value: unknown, fallback: T): T => {
+  if (value == null) return fallback;
+  return (typeof value === "string" ? JSON.parse(value) : value) as T;
 };
+
+async function ensureBootstrapAdmin(){
+  const email=process.env.ADMIN_EMAIL?.trim().toLowerCase();const passwordHash=process.env.ADMIN_PASSWORD_HASH;
+  if(!email&&!passwordHash)return;
+  if(!email||!passwordHash||!/^\$2[aby]\$\d\d\$[./A-Za-z0-9]{53}$/.test(passwordHash))throw new Error("Set both ADMIN_EMAIL and a valid bcrypt ADMIN_PASSWORD_HASH to bootstrap the first administrator");
+  const c=await pool.connect();try{await c.query("BEGIN");let user=await c.query("SELECT id,organization_id FROM users WHERE lower(email)=lower($1) FOR UPDATE",[email]);if(!user.rowCount){const org=await c.query("INSERT INTO organizations(name) VALUES('LAYERA Bootstrap Organization') RETURNING id");const created=await c.query("INSERT INTO users(organization_id,email,password_hash,display_name,active) VALUES($1,$2,$3,'Administrator',true) RETURNING id,organization_id",[org.rows[0].id,email,passwordHash]);user=created;}const organizationId=user.rows[0].organization_id;if(!organizationId)throw new Error("Bootstrap admin must belong to an organization");await c.query(`INSERT INTO memberships(user_id,organization_id,role) VALUES($1,$2,'admin') ON CONFLICT(user_id,organization_id) DO UPDATE SET role='admin'`,[user.rows[0].id,organizationId]);await c.query("COMMIT");}catch(error){await c.query("ROLLBACK");throw error}finally{c.release()}
+}
+
+export async function loadStore() {
+  const db = requiredPool();
+  await db.query("SELECT PostGIS_Full_Version() AS version");
+  const [f,l,s,t,n,e,src,a,an,ij,b] = await Promise.all([
+    db.query(`SELECT id,name,name_ja,slug,description,operator,status,version,created_at,updated_at,center_latitude AS latitude,center_longitude AS longitude,ST_XMin(ST_Envelope(bounds)) AS min_lng,ST_YMin(ST_Envelope(bounds)) AS min_lat,ST_XMax(ST_Envelope(bounds)) AS max_lng,ST_YMax(ST_Envelope(bounds)) AS max_lat FROM facilities WHERE center IS NOT NULL`),
+    db.query(`SELECT id,facility_id,building_id,code,label,label_ja,elevation_m,elevation_confidence,display_order,operator,area,properties FROM levels ORDER BY display_order`),
+    db.query(`SELECT s.id,s.facility_id,s.level_id,s.name,s.name_ja,s.kind,s.confidence,s.gated,s.properties,ST_AsGeoJSON(g.geom) AS geojson,g.updated_at FROM spaces s LEFT JOIN space_geometries g ON g.space_id=s.id`),
+    db.query(`SELECT id,facility_id,space_id,name_ja,name_en,category,description,level,operator,opening_hours,website,phone,accessibility,images,last_verified_at,source_reference,verification_status FROM tenants`),
+    db.query(`SELECT id,facility_id,level_id,ST_X(geom) AS x,ST_Y(geom) AS y,kind,label,space_id FROM routing_nodes`),
+    db.query(`SELECT id,facility_id,from_node AS "from",to_node AS "to",distance_m,duration_s,step_free,has_stairs,has_escalator,has_elevator,ticket_gate,restricted,bidirectional,slope,width_m,verified FROM routing_edges`),
+    db.query(`SELECT id,title,url,organization,retrieved_at,revision AS published_revision,license,reuse_status,confidence,geometry_accuracy,processing_method,notes FROM map_sources`),
+    db.query(`SELECT id,at,actor,action,entity,entity_id,detail FROM audit_logs ORDER BY at DESC LIMIT 500`),
+    db.query(`SELECT id,at,type,facility_id,payload FROM analytics_events ORDER BY at DESC LIMIT 2000`),
+    db.query(`SELECT id::text,result FROM geometry_import_jobs ORDER BY created_at DESC`),
+    db.query(`SELECT id,facility_id AS "facilityId",name,properties FROM buildings ORDER BY name`),
+  ]);
+  facilities = f.rows.map((r:any)=>({id:r.id,name:r.name,nameJa:r.name_ja,slug:r.slug,description:r.description,operator:r.operator,status:r.status,version:r.version,createdAt:new Date(r.created_at).toISOString(),updatedAt:new Date(r.updated_at).toISOString(),latitude:Number(r.latitude),longitude:Number(r.longitude),bounds:[Number(r.min_lng),Number(r.min_lat),Number(r.max_lng),Number(r.max_lat)]}));
+  levels = l.rows.map((r:any)=>({id:r.id,facilityId:r.facility_id,buildingId:r.building_id??null,code:r.code,label:r.label,labelJa:r.label_ja,elevationM:Number(r.elevation_m),elevationConfidence:r.elevation_confidence,order:r.display_order,operator:r.operator,area:r.area,visible:r.properties?.visible??true,geometryRef:r.properties?.geometryRef??null,accessibility:r.properties?.accessibility??{stepFree:false,notes:"Not verified"},neighbors:r.properties?.neighbors??[]}));
+  spaces = s.rows.flatMap((r:any)=>{if(!r.geojson)return [];const geometry=json<any>(r.geojson,{});const ring=geometry.coordinates?.[0]??[];const polygon=ring.length>1&&ring[0][0]===ring.at(-1)[0]&&ring[0][1]===ring.at(-1)[1]?ring.slice(0,-1):ring;return [{id:r.id,facilityId:r.facility_id,levelId:r.level_id,name:r.name,nameJa:r.name_ja,kind:r.kind,confidence:r.confidence,polygon,gated:r.gated,tenantId:r.properties?.tenantId??null,createdAt:r.updated_at?new Date(r.updated_at).toISOString():new Date().toISOString(),updatedAt:r.updated_at?new Date(r.updated_at).toISOString():new Date().toISOString()} as Space]});
+  tenants=t.rows.map((r:any)=>({id:r.id,facilityId:r.facility_id,spaceId:r.space_id,nameJa:r.name_ja,nameEn:r.name_en,category:r.category,description:r.description,level:r.level,operator:r.operator,openingHours:r.opening_hours,website:r.website,phone:r.phone,accessibility:r.accessibility,images:json(r.images,[]),lastVerifiedAt:r.last_verified_at?new Date(r.last_verified_at).toISOString():null,sourceReference:r.source_reference,verificationStatus:r.verification_status}));
+  nodes=n.rows.map((r:any)=>({id:r.id,facilityId:r.facility_id,levelId:r.level_id,x:Number(r.x),y:Number(r.y),kind:r.kind,label:r.label,spaceId:r.space_id}));
+  edges=e.rows.map((r:any)=>({id:r.id,facilityId:r.facility_id,from:r.from,to:r.to,distanceM:Number(r.distance_m),durationS:r.duration_s,stepFree:r.step_free,hasStairs:r.has_stairs,hasEscalator:r.has_escalator,hasElevator:r.has_elevator,ticketGate:r.ticket_gate,restricted:r.restricted,bidirectional:r.bidirectional,slope:r.slope,widthM:r.width_m==null?null:Number(r.width_m),verified:r.verified}));
+  sources=src.rows.map((r:any)=>({id:r.id,title:r.title,url:r.url,organization:r.organization,retrievedAt:r.retrieved_at?new Date(r.retrieved_at).toISOString().slice(0,10):null,publishedRevision:r.published_revision,license:r.license,reuseStatus:r.reuse_status,confidence:r.confidence,geometryAccuracy:r.geometry_accuracy,processingMethod:r.processing_method,notes:r.notes}));
+  audit=a.rows.map((r:any)=>({id:r.id,at:new Date(r.at).toISOString(),actor:r.actor,action:r.action,entity:r.entity,entityId:r.entity_id,detail:r.detail}));
+  analytics=an.rows.map((r:any)=>({id:r.id,at:new Date(r.at).toISOString(),type:r.type,facilityId:r.facility_id,payload:json(r.payload,{})}));
+  imports.clear(); for(const r of ij.rows){imports.set(r.id,json<any>(r.result,{}));}
+  buildings=b.rows.map((r:any)=>({...r,properties:json(r.properties,{})}));
+  await ensureBootstrapAdmin();initialized=true;
+}
+
+function assertReady(){requiredPool();if(!initialized)throw new Error("Database repository has not been initialized");}
+export const store = {
+  get facilities(){return facilities},get levels(){return levels},get spaces(){return spaces},get tenants(){return tenants},get nodes(){return nodes},get edges(){return edges},get sources(){return sources},get audit(){return audit},get analytics(){return analytics},get imports(){return Object.fromEntries(imports)},get buildings(){return buildings},get pool(){return pool},
+  async findUserByEmail(email:string){assertReady();const r=await pool.query(`SELECT u.id,u.email,u.password_hash,u.active,m.role FROM users u JOIN memberships m ON m.user_id=u.id WHERE lower(u.email)=lower($1) AND u.active=true ORDER BY CASE m.role WHEN 'admin' THEN 0 WHEN 'editor' THEN 1 ELSE 2 END LIMIT 1`,[email]);return r.rows[0]??null;},
+  async createUser(actorId:string,email:string,passwordHash:string,role:"admin"|"editor"|"viewer"){assertReady();const r=await pool.query(`WITH org AS (SELECT organization_id FROM memberships WHERE user_id=$1 ORDER BY CASE role WHEN 'admin' THEN 0 ELSE 1 END LIMIT 1), new_user AS (INSERT INTO users(organization_id,email,password_hash,display_name,active) SELECT organization_id,$2,$3,$2,true FROM org RETURNING id,organization_id,email) INSERT INTO memberships(user_id,organization_id,role) SELECT id,organization_id,$4 FROM new_user RETURNING user_id`,[actorId,email.toLowerCase(),passwordHash,role]);if(!r.rowCount)throw new Error("Unable to create user in the actor organization");return r.rows[0].user_id;},
+  async upsertFacility(f:Facility){assertReady();if(!Number.isFinite(f.latitude)||!Number.isFinite(f.longitude)||f.latitude < -90||f.latitude > 90||f.longitude < -180||f.longitude > 180||f.bounds.some(x=>!Number.isFinite(x))||f.bounds[0]<-180||f.bounds[2]>180||f.bounds[1]<-90||f.bounds[3]>90||f.bounds[0]>=f.bounds[2]||f.bounds[1]>=f.bounds[3])throw new Error("Facility center/bounds must be finite WGS84 coordinates with min less than max");await pool.query(`INSERT INTO facilities(id,name,name_ja,slug,description,operator,status,version,center,center_longitude,center_latitude,bounds,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,ST_SetSRID(ST_MakePoint($9,$10),4326)::geography,$9,$10,ST_SetSRID(ST_GeomFromGeoJSON($11),4326),$12,$13) ON CONFLICT(id) DO UPDATE SET name=EXCLUDED.name,name_ja=EXCLUDED.name_ja,slug=EXCLUDED.slug,description=EXCLUDED.description,operator=EXCLUDED.operator,status=EXCLUDED.status,version=EXCLUDED.version,center=EXCLUDED.center,center_longitude=EXCLUDED.center_longitude,center_latitude=EXCLUDED.center_latitude,bounds=EXCLUDED.bounds,updated_at=EXCLUDED.updated_at`,[f.id,f.name,f.nameJa,f.slug,f.description,f.operator,f.status,f.version,f.longitude,f.latitude,JSON.stringify({type:"Polygon",coordinates:[[[f.bounds[0],f.bounds[1]],[f.bounds[2],f.bounds[1]],[f.bounds[2],f.bounds[3]],[f.bounds[0],f.bounds[3]],[f.bounds[0],f.bounds[1]]]]}),f.createdAt,f.updatedAt]);const i=facilities.findIndex(x=>x.id===f.id);i<0?facilities.push(f):facilities.splice(i,1,f);},
+  async upsertLevel(v:Level){assertReady();if(!Number.isFinite(v.elevationM)||!["VERIFIED","VERIFIED_DESCRIPTIVE","GEOREFERENCED_RECONSTRUCTED","APPROXIMATE","UNVERIFIED","DEMONSTRATION"].includes(v.elevationConfidence))throw new Error("Floor elevation/confidence is invalid");await pool.query(`INSERT INTO levels(id,facility_id,building_id,code,label,label_ja,elevation_m,elevation_confidence,display_order,operator,area,properties) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) ON CONFLICT(id) DO UPDATE SET building_id=EXCLUDED.building_id,code=EXCLUDED.code,label=EXCLUDED.label,label_ja=EXCLUDED.label_ja,elevation_m=EXCLUDED.elevation_m,elevation_confidence=EXCLUDED.elevation_confidence,display_order=EXCLUDED.display_order,operator=EXCLUDED.operator,area=EXCLUDED.area,properties=EXCLUDED.properties`,[v.id,v.facilityId,v.buildingId??null,v.code,v.label,v.labelJa,v.elevationM,v.elevationConfidence,v.order,v.operator,v.area,JSON.stringify({visible:v.visible,geometryRef:v.geometryRef,accessibility:v.accessibility,neighbors:v.neighbors})]);const i=levels.findIndex(x=>x.id===v.id);i<0?levels.push(v):levels.splice(i,1,v);},
+  async upsertSpace(v:Space,sourceId:string|null=null){assertReady();if(!validateLocalPolygon(v.polygon)||!["SHOP","CORRIDOR","PLATFORM","GATE","ENTRANCE","EXIT","RESTROOM","ELEVATOR","ESCALATOR","STAIRS","INFO","SEATING","SERVICE","UNMAPPED"].includes(v.kind)||!["VERIFIED","VERIFIED_DESCRIPTIVE","GEOREFERENCED_RECONSTRUCTED","APPROXIMATE","UNVERIFIED","DEMONSTRATION"].includes(v.confidence))throw new Error("Space kind/confidence or polygon coordinates are invalid");const ring=[...v.polygon,[...v.polygon[0]]];const geom=JSON.stringify({type:"Polygon",coordinates:[ring]});const c=await pool.connect();try{await c.query("BEGIN");await c.query(`INSERT INTO spaces(id,facility_id,level_id,name,name_ja,kind,confidence,gated,properties) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT(id) DO UPDATE SET facility_id=EXCLUDED.facility_id,level_id=EXCLUDED.level_id,name=EXCLUDED.name,name_ja=EXCLUDED.name_ja,kind=EXCLUDED.kind,confidence=EXCLUDED.confidence,gated=EXCLUDED.gated,properties=EXCLUDED.properties`,[v.id,v.facilityId,v.levelId,v.name,v.nameJa,v.kind,v.confidence,v.gated,JSON.stringify({tenantId:v.tenantId})]);await c.query(`INSERT INTO space_geometries(space_id,geom,source_id) VALUES($1,ST_SetSRID(ST_GeomFromGeoJSON($2),0),$3) ON CONFLICT(space_id) DO UPDATE SET geom=EXCLUDED.geom,source_id=EXCLUDED.source_id,version=space_geometries.version+1,updated_at=now()`,[v.id,geom,sourceId]);await c.query("COMMIT");}catch(err){await c.query("ROLLBACK");throw err}finally{c.release()}const i=spaces.findIndex(x=>x.id===v.id);i<0?spaces.push(v):spaces.splice(i,1,v);},
+  async upsertTenant(t:Tenant){assertReady();await pool.query(`INSERT INTO tenants(id,facility_id,space_id,name_ja,name_en,category,description,level,operator,opening_hours,website,phone,accessibility,images,last_verified_at,source_reference,verification_status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) ON CONFLICT(id) DO UPDATE SET facility_id=EXCLUDED.facility_id,space_id=EXCLUDED.space_id,name_ja=EXCLUDED.name_ja,name_en=EXCLUDED.name_en,category=EXCLUDED.category,description=EXCLUDED.description,level=EXCLUDED.level,operator=EXCLUDED.operator,opening_hours=EXCLUDED.opening_hours,website=EXCLUDED.website,phone=EXCLUDED.phone,accessibility=EXCLUDED.accessibility,images=EXCLUDED.images,last_verified_at=EXCLUDED.last_verified_at,source_reference=EXCLUDED.source_reference,verification_status=EXCLUDED.verification_status`,[t.id,t.facilityId,t.spaceId,t.nameJa,t.nameEn,t.category,t.description,t.level,t.operator,t.openingHours, t.website,t.phone,t.accessibility,JSON.stringify(t.images),t.lastVerifiedAt,t.sourceReference,t.verificationStatus]);const i=tenants.findIndex(x=>x.id===t.id);i<0?tenants.push(t):tenants.splice(i,1,t);},
+  async upsertNode(v:RoutingNode){assertReady();if(!Number.isFinite(v.x)||!Number.isFinite(v.y)||Math.abs(v.x)>1_000_000||Math.abs(v.y)>1_000_000||!["WAYPOINT","ENTRANCE","EXIT","ELEVATOR","ESCALATOR","STAIRS","GATE","PLATFORM","POI"].includes(v.kind))throw new Error("Routing node kind/coordinates are invalid");await pool.query(`INSERT INTO routing_nodes(id,facility_id,level_id,geom,kind,label,space_id) VALUES($1,$2,$3,ST_SetSRID(ST_MakePoint($4,$5),0),$6,$7,$8) ON CONFLICT(id) DO UPDATE SET facility_id=EXCLUDED.facility_id,level_id=EXCLUDED.level_id,geom=EXCLUDED.geom,kind=EXCLUDED.kind,label=EXCLUDED.label,space_id=EXCLUDED.space_id`,[v.id,v.facilityId,v.levelId,v.x,v.y,v.kind,v.label,v.spaceId]);const i=nodes.findIndex(x=>x.id===v.id);i<0?nodes.push(v):nodes.splice(i,1,v);},
+  async upsertEdge(v:RoutingEdge){assertReady();if(!Number.isFinite(v.distanceM)||v.distanceM<0||!Number.isFinite(v.durationS)||v.durationS<0||v.widthM!==null&&(!Number.isFinite(v.widthM)||v.widthM<0)||v.stepFree&&(!v.verified||v.hasStairs||v.hasEscalator)||!["FLAT","UP","DOWN","UNKNOWN"].includes(v.slope))throw new Error("Routing edge metrics or accessibility flags are invalid");await pool.query(`INSERT INTO routing_edges(id,facility_id,from_node,to_node,distance_m,duration_s,step_free,has_stairs,has_escalator,has_elevator,ticket_gate,restricted,bidirectional,slope,width_m,verified) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) ON CONFLICT(id) DO UPDATE SET from_node=EXCLUDED.from_node,to_node=EXCLUDED.to_node,distance_m=EXCLUDED.distance_m,duration_s=EXCLUDED.duration_s,step_free=EXCLUDED.step_free,has_stairs=EXCLUDED.has_stairs,has_escalator=EXCLUDED.has_escalator,has_elevator=EXCLUDED.has_elevator,ticket_gate=EXCLUDED.ticket_gate,restricted=EXCLUDED.restricted,bidirectional=EXCLUDED.bidirectional,slope=EXCLUDED.slope,width_m=EXCLUDED.width_m,verified=EXCLUDED.verified`,[v.id,v.facilityId,v.from,v.to,v.distanceM,v.durationS,v.stepFree,v.hasStairs,v.hasEscalator,v.hasElevator,v.ticketGate,v.restricted,v.bidirectional,v.slope,v.widthM,v.verified]);const i=edges.findIndex(x=>x.id===v.id);i<0?edges.push(v):edges.splice(i,1,v);},
+  async upsertSource(v:SourceRecord){assertReady();await pool.query(`INSERT INTO map_sources(id,title,url,organization,retrieved_at,revision,license,reuse_status,confidence,geometry_accuracy,processing_method,notes) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) ON CONFLICT(id) DO UPDATE SET title=EXCLUDED.title,url=EXCLUDED.url,organization=EXCLUDED.organization,retrieved_at=EXCLUDED.retrieved_at,revision=EXCLUDED.revision,license=EXCLUDED.license,reuse_status=EXCLUDED.reuse_status,confidence=EXCLUDED.confidence,geometry_accuracy=EXCLUDED.geometry_accuracy,processing_method=EXCLUDED.processing_method,notes=EXCLUDED.notes`,[v.id,v.title,v.url,v.organization,v.retrievedAt,v.publishedRevision,v.license,v.reuseStatus,v.confidence,v.geometryAccuracy,v.processingMethod,v.notes]);const i=sources.findIndex(x=>x.id===v.id);i<0?sources.push(v):sources.splice(i,1,v);},
+  async addAudit(v:AuditEntry){assertReady();await pool.query(`INSERT INTO audit_logs(id,at,actor,action,entity,entity_id,detail) VALUES($1,$2,$3,$4,$5,$6,$7)`,[v.id,v.at,v.actor,v.action,v.entity,v.entityId,v.detail]);audit.unshift(v);audit=audit.slice(0,500);},
+  async addAnalytics(v:AnalyticsEvent){assertReady();await pool.query(`INSERT INTO analytics_events(id,at,type,facility_id,payload) VALUES($1,$2,$3,$4,$5)`,[v.id,v.at,v.type,v.facilityId,JSON.stringify(v.payload)]);analytics.unshift(v);analytics=analytics.slice(0,2000);},
+  async setImport(id:string,v:any){assertReady();await pool.query(`INSERT INTO geometry_import_jobs(id,facility_id,status,result) VALUES($1,$2,$3,$4) ON CONFLICT(id) DO UPDATE SET status=EXCLUDED.status,result=EXCLUDED.result`,[id,v.facilityId,v.status,JSON.stringify(v)]);imports.set(id,v);},
+  async saveSourceAsset(v:{id:string;facilityId:string;importJobId:string;uploadedBy:string;filename:string;format:string;mime:string;bytes:Buffer;sha256:string;license:string}){assertReady();const r=await pool.query(`INSERT INTO source_assets(id,facility_id,import_job_id,uploaded_by,original_filename,detected_format,declared_mime,byte_size,sha256,original_bytes,license) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) ON CONFLICT(facility_id,sha256) DO UPDATE SET import_job_id=EXCLUDED.import_job_id RETURNING id,byte_size,sha256,created_at`,[v.id,v.facilityId,v.importJobId,v.uploadedBy,v.filename,v.format,v.mime,v.bytes.byteLength,v.sha256,v.bytes,v.license]);return r.rows[0];},
+  async getSourceAsset(id:string){assertReady();const r=await pool.query(`SELECT id,facility_id,import_job_id,original_filename,detected_format,declared_mime,byte_size,sha256,original_bytes FROM source_assets WHERE id=$1`,[id]);return r.rows[0]??null;},
+  async saveSpatialDraft(v:any,expectedRevision:number|null,actor:string){assertReady();const c=await pool.connect();try{await c.query('BEGIN');let before:any=null;let revision=1;if(expectedRevision===null){const exists=await c.query('SELECT id FROM spatial_drafts WHERE id=$1',[v.id]);if(exists.rowCount)throw Object.assign(new Error('Spatial draft already exists'),{code:'REVISION_CONFLICT'});await c.query(`INSERT INTO spatial_drafts(id,facility_id,building_id,level_id,source_asset_id,import_job_id,original_geometry,corrected_geometry,calibration,classification,verification_status,workflow_state,revision,license,updated_by,metadata) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'DRAFT',1,$12,$13,$14)`,[v.id,v.facilityId,v.buildingId,v.levelId,v.sourceAssetId,v.importJobId,JSON.stringify(v.originalGeometry),JSON.stringify(v.correctedGeometry),JSON.stringify(v.calibration??{}),v.classification,v.verificationStatus??'UNVERIFIED',v.license??'UNKNOWN',actor,JSON.stringify(v.metadata??{})]);}else{const previous=await c.query(`SELECT * FROM spatial_drafts WHERE id=$1 AND revision=$2 AND workflow_state='DRAFT' FOR UPDATE`,[v.id,expectedRevision]);if(!previous.rowCount)throw Object.assign(new Error('Draft changed or is no longer editable; reload before saving'),{code:'REVISION_CONFLICT'});before=previous.rows[0];const q=await c.query(`UPDATE spatial_drafts SET corrected_geometry=$3,calibration=$4,classification=$5,revision=revision+1,updated_by=$6,updated_at=now(),metadata=$7 WHERE id=$1 AND revision=$2 RETURNING revision`,[v.id,expectedRevision,JSON.stringify(v.correctedGeometry),JSON.stringify(v.calibration??{}),v.classification,actor,JSON.stringify(v.metadata??{})]);revision=q.rows[0].revision;}await c.query(`INSERT INTO spatial_edit_history(geometry_id,revision,actor_id,action,before_state,after_state) VALUES($1,$2,$3,$4,$5,$6)`,[v.id,revision,actor,expectedRevision===null?'CREATE':'EDIT',before?JSON.stringify(before):null,JSON.stringify(v)]);await c.query('COMMIT');return{...v,revision,workflowState:'DRAFT',updatedBy:actor};}catch(e){await c.query('ROLLBACK');throw e}finally{c.release()}},
+  async listSpatialDrafts(facilityId:string){assertReady();const r=await pool.query('SELECT * FROM spatial_drafts WHERE facility_id=$1 ORDER BY created_at,id',[facilityId]);return r.rows.map((x:any)=>({...x,original_geometry:json(x.original_geometry,{}),corrected_geometry:json(x.corrected_geometry,{}),calibration:json(x.calibration,{}),metadata:json(x.metadata,{})}));},
+  async getSpatialDraft(id:string){assertReady();const r=await pool.query('SELECT * FROM spatial_drafts WHERE id=$1',[id]);const x=r.rows[0];return x?{...x,original_geometry:json(x.original_geometry,{}),corrected_geometry:json(x.corrected_geometry,{}),calibration:json(x.calibration,{}),metadata:json(x.metadata,{})}:null;},
+  async transitionSpatialDraft(id:string,from:string,to:string,actor:string){assertReady();const r=await pool.query(`UPDATE spatial_drafts SET workflow_state=$3,updated_by=$4,updated_at=now() WHERE id=$1 AND workflow_state=$2 RETURNING *`,[id,from,to,actor]);if(!r.rowCount)throw Object.assign(new Error('Revision state changed; reload before continuing'),{code:'REVISION_CONFLICT'});return r.rows[0];},
+  async publishSpatial(facilityId:string,mode:'DEMO'|'VERIFIED',actor:string){assertReady();const c=await pool.connect();try{await c.query('BEGIN');const rows=await c.query(`SELECT d.*,a.license AS source_license FROM spatial_drafts d LEFT JOIN source_assets a ON a.id=d.source_asset_id WHERE d.facility_id=$1 AND d.workflow_state='APPROVED' ORDER BY d.level_id,d.id FOR UPDATE OF d`,[facilityId]);if(!rows.rowCount)throw new Error('No approved spatial revisions to publish');const facilityRecord=await c.query('SELECT name FROM facilities WHERE id=$1',[facilityId]);const demoFacility=facilityRecord.rows[0]?.name==='LAYERA DEMO FACILITY';if(rows.rows.some((x:any)=>x.source_asset_id&&!['OPENLY_LICENSED','PERMISSION_GRANTED'].includes(String(x.source_license))&&!(mode==='DEMO'&&demoFacility&&x.source_license==='DEMONSTRATION')))throw new Error('Source-linked material requires reviewed OPENLY_LICENSED/PERMISSION_GRANTED rights; synthetic DEMONSTRATION assets are allowed only in the explicitly named demo facility and DEMO mode');if(mode==='DEMO'&&rows.rows.some((x:any)=>x.verification_status!=='DEMONSTRATION'))throw new Error('DEMO publication requires every included geometry to be explicitly labeled DEMONSTRATION');if(mode==='VERIFIED'&&rows.rows.some((x:any)=>x.verification_status!=='VERIFIED'))throw new Error('VERIFIED publication requires independently verified geometry');const levelRows=await c.query(`SELECT id,facility_id,building_id,code,label,label_ja,elevation_m,elevation_confidence,display_order,properties FROM levels WHERE facility_id=$1 ORDER BY display_order,id`,[facilityId]);const buildingRows=await c.query(`SELECT id,facility_id,name,properties FROM buildings WHERE facility_id=$1 ORDER BY id`,[facilityId]);const prev=await c.query('SELECT publication_id FROM spatial_active_publication WHERE facility_id=$1',[facilityId]);const version=Number((await c.query('SELECT COALESCE(MAX(version),0)+1 AS v FROM spatial_publications WHERE facility_id=$1',[facilityId])).rows[0].v);const snapshot={facilityId,version,mode,facility:facilities.find(f=>f.id===facilityId)??null,buildings:buildingRows.rows.map((x:any)=>({...x,properties:json(x.properties,{})})),levels:levelRows.rows.map((x:any)=>({id:x.id,facilityId:x.facility_id,buildingId:x.building_id,code:x.code,label:x.label,labelJa:x.label_ja,elevationM:Number(x.elevation_m),elevationConfidence:x.elevation_confidence,order:x.display_order,properties:json(x.properties,{})})),spaces:rows.rows.map((x:any)=>{const geometry=json<any>(x.corrected_geometry,{});const rings=geometry.coordinates??[];const outer=rings[0]??[];const polygon=outer.length>1&&outer[0][0]===outer.at(-1)[0]&&outer[0][1]===outer.at(-1)[1]?outer.slice(0,-1):outer;return{id:x.id,facilityId:x.facility_id,buildingId:x.building_id,levelId:x.level_id,sourceAssetId:x.source_asset_id,polygon,geometry,classification:x.classification,name:json<any>(x.metadata,{}).name??x.classification,nameJa:json<any>(x.metadata,{}).nameJa??'',tenantId:json<any>(x.metadata,{}).tenantId??null,confidence:x.verification_status,revision:x.revision,workflowState:'PUBLISHED'}}),publishedAt:new Date().toISOString()};const pub=await c.query(`INSERT INTO spatial_publications(facility_id,version,mode,snapshot,created_by,supersedes) VALUES($1,$2,$3,$4,$5,$6) RETURNING id`,[facilityId,version,mode,JSON.stringify(snapshot),actor,prev.rows[0]?.publication_id??null]);await c.query(`INSERT INTO spatial_active_publication(facility_id,publication_id) VALUES($1,$2) ON CONFLICT(facility_id) DO UPDATE SET publication_id=EXCLUDED.publication_id,updated_at=now()`,[facilityId,pub.rows[0].id]);await c.query(`UPDATE spatial_drafts SET workflow_state='PUBLISHED' WHERE facility_id=$1 AND workflow_state='APPROVED'`,[facilityId]);await c.query('COMMIT');return{...snapshot,publicationId:pub.rows[0].id};}catch(e){await c.query('ROLLBACK');throw e}finally{c.release()}},
+  async listPublishedFacilities(){assertReady();const r=await pool.query('SELECT f.id,f.name,f.name_ja,f.slug,f.description,f.operator,f.status,f.version,f.created_at,f.updated_at,f.center_latitude AS latitude,f.center_longitude AS longitude,ST_XMin(ST_Envelope(f.bounds)) AS min_lng,ST_YMin(ST_Envelope(f.bounds)) AS min_lat,ST_XMax(ST_Envelope(f.bounds)) AS max_lng,ST_YMax(ST_Envelope(f.bounds)) AS max_lat FROM facilities f JOIN spatial_active_publication a ON a.facility_id=f.id ORDER BY f.name');return r.rows.map((x:any)=>({id:x.id,name:x.name,nameJa:x.name_ja,slug:x.slug,description:x.description,operator:x.operator,status:x.status,version:x.version,createdAt:new Date(x.created_at).toISOString(),updatedAt:new Date(x.updated_at).toISOString(),latitude:Number(x.latitude),longitude:Number(x.longitude),bounds:[Number(x.min_lng),Number(x.min_lat),Number(x.max_lng),Number(x.max_lat)]}));},
+  async activeSpatialPublication(facilityId:string){assertReady();const r=await pool.query(`SELECT p.id,p.version,p.mode,p.snapshot,p.created_at FROM spatial_active_publication a JOIN spatial_publications p ON p.id=a.publication_id WHERE a.facility_id=$1`,[facilityId]);const x=r.rows[0];return x?{...x,snapshot:json(x.snapshot,{})}:null;},
+  async rollbackSpatial(facilityId:string,version:number,actor:string){assertReady();const c=await pool.connect();try{await c.query('BEGIN');const target=await c.query('SELECT * FROM spatial_publications WHERE facility_id=$1 AND version=$2',[facilityId,version]);if(!target.rowCount)throw new Error('Publication version not found');const current=await c.query('SELECT publication_id FROM spatial_active_publication WHERE facility_id=$1',[facilityId]);const nextVersion=Number((await c.query('SELECT COALESCE(MAX(version),0)+1 AS v FROM spatial_publications WHERE facility_id=$1',[facilityId])).rows[0].v);const copy=await c.query(`INSERT INTO spatial_publications(facility_id,version,mode,snapshot,created_by,supersedes) VALUES($1,$2,$3,$4,$5,$6) RETURNING id`,[facilityId,nextVersion,target.rows[0].mode,JSON.stringify({...json(target.rows[0].snapshot,{}),version:nextVersion,rollbackOf:version,publishedAt:new Date().toISOString()}),actor,current.rows[0]?.publication_id??null]);await c.query(`UPDATE spatial_active_publication SET publication_id=$2,updated_at=now() WHERE facility_id=$1`,[facilityId,copy.rows[0].id]);await c.query('COMMIT');return{version:nextVersion,rollbackOf:version,publicationId:copy.rows[0].id};}catch(e){await c.query('ROLLBACK');throw e}finally{c.release()}},
+  async spatialPublicationVersion(facilityId:string,version:number){assertReady();const r=await pool.query('SELECT id,version,mode,snapshot,created_at FROM spatial_publications WHERE facility_id=$1 AND version=$2',[facilityId,version]);const x=r.rows[0];return x?{...x,snapshot:json(x.snapshot,{})}:null;},
+  async listSpatialPublications(facilityId:string){assertReady();const r=await pool.query('SELECT id,version,mode,created_by,created_at FROM spatial_publications WHERE facility_id=$1 ORDER BY version DESC',[facilityId]);return r.rows;},
+
+  async listImportJobs(facilityId:string){assertReady();const r=await pool.query(`SELECT id::text,result FROM geometry_import_jobs WHERE facility_id=$1 ORDER BY created_at DESC`,[facilityId]);return r.rows.map((x:any)=>json(x.result,{}));},
+  getImport(id:string){return imports.get(id);},
+  async createMapVersion(facilityId:string,version:number,status:string,snapshot:unknown,createdBy:string){assertReady();const r=await pool.query(`INSERT INTO map_versions(facility_id,version,status,snapshot,created_by) VALUES($1,$2,$3,$4,$5) RETURNING id`,[facilityId,version,status,JSON.stringify(snapshot),createdBy]);return r.rows[0].id as string;},
+  async listMapVersions(facilityId:string){assertReady();const r=await pool.query(`SELECT id,facility_id,version,status,snapshot,created_at,created_by FROM map_versions WHERE facility_id=$1 ORDER BY version DESC`,[facilityId]);return r.rows.map((v:any)=>({...v,snapshot:json(v.snapshot,{})}));},
+  async publishVersion(f:Facility,actor:string,auditEntry:AuditEntry){assertReady();const c=await pool.connect();try{await c.query("BEGIN");const snap={facility:f,levels:levels.filter(x=>x.facilityId===f.id),spaces:spaces.filter(x=>x.facilityId===f.id),tenants:tenants.filter(x=>x.facilityId===f.id),nodes:nodes.filter(x=>x.facilityId===f.id),edges:edges.filter(x=>x.facilityId===f.id)};const v=await c.query(`INSERT INTO map_versions(facility_id,version,status,snapshot,created_by) VALUES($1,$2,'PUBLISHED',$3,$4) RETURNING id`,[f.id,f.version,JSON.stringify(snap),actor]);await c.query(`UPDATE facilities SET status='PUBLISHED',version=$2,updated_at=$3 WHERE id=$1`,[f.id,f.version,f.updatedAt]);await c.query(`INSERT INTO published_versions(facility_id,map_version_id,published_at) VALUES($1,$2,$3) ON CONFLICT(facility_id) DO UPDATE SET map_version_id=EXCLUDED.map_version_id,published_at=EXCLUDED.published_at`,[f.id,v.rows[0].id,f.updatedAt]);await c.query(`INSERT INTO audit_logs(id,at,actor,action,entity,entity_id,detail) VALUES($1,$2,$3,$4,$5,$6,$7)`,[auditEntry.id,auditEntry.at,auditEntry.actor,auditEntry.action,auditEntry.entity,auditEntry.entityId,auditEntry.detail]);await c.query("COMMIT");const i=facilities.findIndex(x=>x.id===f.id);i<0?facilities.push(f):facilities.splice(i,1,f);audit.unshift(auditEntry);audit=audit.slice(0,500);return v.rows[0].id as string;}catch(err){await c.query("ROLLBACK");throw err}finally{c.release()}},
+  async upsertBuilding(v:{id:string;facilityId:string;name:string;properties?:Record<string,unknown>}){assertReady();await pool.query(`INSERT INTO buildings(id,facility_id,name,properties) VALUES($1,$2,$3,$4) ON CONFLICT(id) DO UPDATE SET facility_id=EXCLUDED.facility_id,name=EXCLUDED.name,properties=EXCLUDED.properties`,[v.id,v.facilityId,v.name,JSON.stringify(v.properties??{})]);const i=buildings.findIndex(x=>x.id===v.id);i<0?buildings.push(v):buildings.splice(i,1,v);},
+  async listBuildings(facilityId:string){assertReady();const r=await pool.query(`SELECT id,facility_id AS "facilityId",name,properties FROM buildings WHERE facility_id=$1 ORDER BY name`,[facilityId]);return r.rows.map((x:any)=>({...x,properties:json(x.properties,{})}));},
+  async deleteEntity(entity:string,id:string){assertReady();const tables:Record<string,string>={building:"buildings",floor:"levels",space:"spaces",tenant:"tenants",routingNode:"routing_nodes",routingEdge:"routing_edges",source:"map_sources"};const table=tables[entity];if(!table)throw new Error("Unsupported or immutable entity type");const r=await pool.query(`DELETE FROM ${table} WHERE id=$1`,[id]);if((r.rowCount??0)>0)await loadStore();return r.rowCount??0;},
+  async close(){if(pool)await pool.end()},
+};
+
+export function databaseReady(){return initialized;}
+export function validateLocalPolygon(polygon:[number,number][]):boolean{return polygon.length>=3&&polygon.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&Math.abs(p[0])<=1_000_000&&Math.abs(p[1])<=1_000_000);}

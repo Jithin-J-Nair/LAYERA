@@ -34,6 +34,7 @@ export interface Facility {
 export interface Level {
   id: string;
   facilityId: string;
+  buildingId?: string | null;
   code: string; // e.g. "B1", "1F"
   label: string;
   labelJa: string;

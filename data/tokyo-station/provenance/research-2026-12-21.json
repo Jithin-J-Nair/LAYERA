@@ -1,0 +1,44 @@
+{
+  "facilityId": "tokyo-station",
+  "retrievedAt": "2026-12-21",
+  "status": "SOURCE-VERIFIED DESCRIPTIVE FACTS ONLY; NO GEOMETRY IMPORTED",
+  "method": "Reviewed the official public pages with an automated page reader. No plan images, PDFs, map artwork, shop coordinate, route, or dimensions were copied or traced.",
+  "sources": [
+    {
+      "sourceId": "src-jre-estation",
+      "url": "https://www.jreast.co.jp/estation/stations/1039.html",
+      "facts": {
+        "publishedPlanTabs": ["1F", "M2F", "2F", "B1F", "Keiyo Line (B4-B2)", "Sobu Line (B5-B4)", "vertical overview"],
+        "platformInformation": "The page lists conventional platforms 1-10; Tokaido/Sanyo Shinkansen 14-19; Tohoku/Hokkaido/Yamagata/Akita/Joetsu/Hokuriku Shinkansen 20-23; underground Sobu/Yokosuka platforms 1-4; underground Keiyo platforms 1-4.",
+        "facilityInformation": "The page's legends identify elevators, escalators, stairs, slopes, ticket gates, concourses, exits, toilets and shops. It states elevators, escalators and accessible toilets are available and describes accessible routes in general terms. Individual routable paths and current operational status are not supplied as machine-readable data."
+      },
+      "reuse": "UNKNOWN; official map artwork is not imported. Seek express permission/licence for derivatives and redistribution."
+    },
+    {
+      "sourceId": "src-tokyo-station-city",
+      "url": "https://www.tokyostationcity.com/en/information/",
+      "facts": {
+        "maps": ["1F/B1 station-yard map PDF", "area map PDF"],
+        "publishedLocationDescriptions": ["B1 GRANSTA Tokyo cloak service", "B1 GRANSTA underground north gate baggage storage", "1F Marunouchi North Gate travel service center"]
+      },
+      "reuse": "UNKNOWN; map PDFs were linked but not downloaded or reused."
+    },
+    {
+      "sourceId": "src-gransta",
+      "url": "https://www.gransta.jp/",
+      "termsUrl": "https://www.gransta.jp/terms/",
+      "facts": {"floorMapLabels": ["B1", "1F"], "directory": "Official shop directory and category browsing are available on the site."},
+      "reuse": "RESTRICTED / PERMISSION REQUIRED. The site terms state that copyright in site content is generally held by JR East Cross Station and prohibit copying, reuse, electronic modification, distribution and secondary use without permission. No shop geometry, directory records, images, or map graphics imported."
+    },
+    {
+      "sourceId": "src-first-avenue",
+      "url": "https://www.tokyoeki-1bangai.co.jp/",
+      "facts": {"publishedAreas": ["Tokyo Character Street (B1F)", "Tokyo Ramen Street (B1F)", "Tokyo Okashi Land (B1F)", "Tokyo Gourmet Zone (2F)", "Nippon Gourmet Kaido (B1F)", "Tokyo Gift Palette (1F)"]},
+      "reuse": "UNKNOWN; linked site content has not been licensed for extraction or reuse. No directory records or geometry imported."
+    }
+  ],
+  "spatialImportCount": 0,
+  "shopRecordsImported": 0,
+  "routeEdgesImported": 0,
+  "warning": "These are descriptive facts visible on cited official pages at retrieval time. They are not a complete inventory, survey, current operational guarantee, or licence to reproduce the source material. They do not establish geometry, exact positions, connectivity, or safe wayfinding."
+}

@@ -9,4 +9,9 @@ android/.gradle/
 android/app/build/
 data/runtime/
 *.log
+*.tsbuildinfo
 .DS_Store
+playwright-report/
+test-results/
+
+.local/

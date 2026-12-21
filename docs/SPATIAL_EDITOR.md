@@ -1,0 +1,3 @@
+# Spatial editor
+
+Phase 3 editor status is partial. Admin Studio's Import sources workspace provides bounded upload/review, source-coordinate SVG outline display, manual polygon tracing, selection, attribute edits, undo/redo for geometry snapshots, vertex movement, and draft saving through the existing admin spaces API. Uploads do not assign tenants or publish geometry. The undo stack is browser-session memory only; edits are not yet a durable source-linked draft model. Holes, topology repair, concurrent editing, full keyboard/accessibility support, and immutable approval workflow are not implemented. See `PHASE3_VERIFICATION.md`.

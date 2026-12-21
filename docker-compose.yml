@@ -1,4 +1,4 @@
-# Local prototype stack. PostGIS schema is provisioned; API CRUD still uses the JSON runtime store (see docs/KNOWN_LIMITATIONS.md).
+# Local stack: PostgreSQL/PostGIS is the API's required persistence backend. Migrations run before API startup.
 services:
   db:
     image: postgis/postgis:16-3.4
@@ -9,27 +9,11 @@ services:
     ports: ["5432:5432"]
     volumes:
       - layera-pgdata:/var/lib/postgresql/data
-      - ./apps/api/migrations:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U layera -d layera"]
       interval: 5s
       timeout: 5s
       retries: 10
-
-  redis:
-    image: redis:7-alpine
-    ports: ["6379:6379"]
-    command: ["redis-server", "--appendonly", "yes"]
-    volumes: ["layera-redis:/data"]
-
-  minio:
-    image: minio/minio:RELEASE.2025-02-07T23-21-09Z
-    command: ["server", "/data", "--console-address", ":9001"]
-    environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?Set MINIO_ROOT_USER}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD}
-    ports: ["9000:9000", "9001:9001"]
-    volumes: ["layera-minio:/data"]
 
   api:
     build:
@@ -42,11 +26,11 @@ services:
       ADMIN_EMAIL: ${ADMIN_EMAIL:?Set ADMIN_EMAIL}
       ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:?Set bcrypt ADMIN_PASSWORD_HASH}
       CORS_ORIGINS: ${CORS_ORIGINS:-https://layera.example.com}
+      DATABASE_URL: postgres://layera:${POSTGRES_PASSWORD}@db:5432/layera
+      DB_POOL_MAX: ${DB_POOL_MAX:-10}
     ports: ["4000:4000"]
-    volumes: ["layera-runtime:/repo/data/runtime"]
     depends_on:
       db: { condition: service_healthy }
-      redis: { condition: service_started }
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/api/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 15s
@@ -77,6 +61,3 @@ services:
 
 volumes:
   layera-pgdata:
-  layera-redis:
-  layera-minio:
-  layera-runtime:

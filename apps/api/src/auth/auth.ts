@@ -9,6 +9,7 @@ const signingKey = SECRET || "dev-only-secret-change-before-deploy";
 export interface AuthUser { userId: string; email: string; role: string }
 export function signToken(user: AuthUser) { return jwt.sign(user, signingKey, { expiresIn: "8h", issuer: "layera-api", audience: "layera" }); }
 export async function checkPassword(password: string, hash: string) { return bcrypt.compare(password, hash); }
+export async function hashPassword(password: string) { return bcrypt.hash(password, 12); }
 
 @Injectable()
 export class JwtGuard implements CanActivate {
@@ -21,11 +22,4 @@ export class JwtGuard implements CanActivate {
       return true;
     } catch { throw new UnauthorizedException({ error: { code: "INVALID_TOKEN", message: "Token is expired or invalid" } }); }
   }
-}
-
-export function loginCredentials(email: string, password: string) {
-  const expectedEmail = process.env.ADMIN_EMAIL;
-  const expectedHash = process.env.ADMIN_PASSWORD_HASH;
-  if (!expectedEmail || !expectedHash) return false;
-  return email.toLowerCase() === expectedEmail.toLowerCase() ? checkPassword(password, expectedHash) : Promise.resolve(false);
 }
