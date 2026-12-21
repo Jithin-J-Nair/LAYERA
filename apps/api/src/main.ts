@@ -10,6 +10,8 @@ import { buildGraph, findRoute, findAlternatives } from "../../../packages/navig
 import { validateTenantInput, sanitizeText } from "../../../packages/validation/src";
 import { stageLocalGeoJson, stageImdfUnits, inspectFloorplanAsset, extractSvgPolygons } from "../../../packages/geospatial-import/src";
 import { createHash, randomUUID } from "crypto";
+import { readFileSync } from "fs";
+import { resolve } from "path";
 import { FileInterceptor } from "@nestjs/platform-express";
 import type { Response } from "express";
 import { loadStore, store } from "./common/store";
@@ -51,6 +53,7 @@ class ApiController {
   @Get("facilities/:id") async getFacility(@Param("id") id: string) { const f=(demoFallbackEnabled()?store.facilities:await store.listPublishedFacilities()).find((x:Facility)=>x.id===id);if(!f)fail(HttpStatus.NOT_FOUND,"NOT_FOUND","Facility is not publicly published");return ok(f); }
   @Get("facilities/:id/buildings") async buildings(@Param("id") id:string){const snapshot=await publicSnapshot(id);if(snapshot)return ok(snapshot.buildings??[]);return ok(demoFallbackEnabled()?await store.listBuildings(id):[]);}
   @Get("facilities/:id/levels") async levels(@Param("id") id: string) { return ok((await publicLevels(id)).sort((a,b)=>a.order-b.order)); }
+  @Get("facilities/:id/source-reference") async sourceReference(@Param("id") id: string) { const roots=[resolve(process.cwd(),"data"),resolve(process.cwd(),"../../data")];for(const root of roots){const file=resolve(root,id,"open-data","tokyo-indoor-derived.json");if(!file.startsWith(`${root}/`))fail(HttpStatus.BAD_REQUEST,"INVALID_FACILITY","Invalid facility id");try{return ok({...JSON.parse(readFileSync(file,"utf8")),previewOnly:true,warning:"Source-derived archival indoor geometry. Coverage is partial and not field-verified; do not use for wayfinding."});}catch{}}fail(HttpStatus.NOT_FOUND,"SOURCE_REFERENCE_NOT_FOUND","No source-derived indoor reference is available for this facility"); }
   @Get("facilities/:id/spaces") async spaces(@Param("id") id: string, @Query("levelId") levelId?: string) { return ok((await publicSpaces(id)).filter(x=>!levelId||x.levelId===levelId)); }
   @Get("facilities/:id/routing-graph") async routingGraph(@Param("id") id: string) {
     const snapshot=await publicSnapshot(id);if(!snapshot){if(!demoFallbackEnabled())fail(HttpStatus.NOT_FOUND,"NO_PUBLISHED_SCENE","No approved spatial publication is available");if(!store.facilities.some(x=>x.id===id))fail(HttpStatus.NOT_FOUND,"NOT_FOUND","Facility not found");return ok({nodes:store.nodes.filter(n=>n.facilityId===id),edges:store.edges.filter(e=>e.facilityId===id),confidence:"DATABASE_RECORDS",warning:"Only independently verified edges are eligible for route calculation."});}

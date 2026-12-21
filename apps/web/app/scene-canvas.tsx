@@ -19,7 +19,7 @@ function GridScene({data,selected,onSelect,explode,route,graphNodes,label}:{data
  const routePoints=useMemo(()=>{if(!route)return [];return route.nodes.map(id=>graphNodes.find(x=>x.id===id)).filter(n=>n?.levelId===data.level.id).map(n=>[n.x*.018,.26,n.y*.018] as [number,number,number])},[route,data.level.id,graphNodes]);
  return <group ref={group}>
   <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.03,0]} receiveShadow><planeGeometry args={[7.2,2.4]}/><meshStandardMaterial color="#f2f4f2"/></mesh>
-  {data.spaces.map(s=><group key={s.id}><Footprint space={s} selected={selected===s.id} onPick={()=>onSelect(s)} explode={explode}/>{label&&s.kind!=='CORRIDOR'&&<Html position={[(s.polygon.reduce((a,p)=>a+p[0],0)/s.polygon.length)*.018,.2+explode,(s.polygon.reduce((a,p)=>a+p[1],0)/s.polygon.length)*.018]} center distanceFactor={9} style={{pointerEvents:'none'}}><span className="scene-label">{s.name}</span></Html>}</group>)}
+  {data.spaces.map(s=><group key={s.id}><Footprint space={s} selected={selected===s.id} onPick={()=>onSelect(s)} explode={explode}/>{label&&s.kind!=='CORRIDOR'&&(data.spaces.length<=200||selected===s.id)&&<Html position={[(s.polygon.reduce((a,p)=>a+p[0],0)/s.polygon.length)*.018,.2+explode,(s.polygon.reduce((a,p)=>a+p[1],0)/s.polygon.length)*.018]} center distanceFactor={9} style={{pointerEvents:'none'}}><span className="scene-label">{s.name}</span></Html>}</group>)}
   {routePoints.length>1&&<Line points={routePoints} color="#00a7a0" lineWidth={4} dashed dashScale={1} dashSize={.22} gapSize={.12}/>}
   <gridHelper args={[7.2,36,'#d6dcda','#e6e9e7']} position={[0,-.02,0]}/>
  </group>;
