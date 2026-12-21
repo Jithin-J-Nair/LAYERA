@@ -2,14 +2,16 @@ import "dotenv/config";
 import "reflect-metadata";
 import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
-import { Module, Controller, Get, Post, Patch, Delete, HttpCode, Inject, Param, Query, Body, Req, UseGuards, HttpStatus, HttpException, Injectable, OnModuleInit, OnApplicationShutdown } from "@nestjs/common";
+import { Module, Controller, Get, Post, Patch, Delete, HttpCode, Inject, Param, Query, Body, Req, Res, UploadedFile, UseGuards, UseInterceptors, HttpStatus, HttpException, Injectable, OnModuleInit, OnApplicationShutdown } from "@nestjs/common";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
-import { normalizeSearchText, searchScore, isValidPolygon } from "../../../packages/spatial-core/src";
+import { normalizeSearchText, searchScore, isValidPolygon, calibrateSimilarity, applySimilarityTransform } from "../../../packages/spatial-core/src";
 import { buildGraph, findRoute, findAlternatives } from "../../../packages/navigation-engine/src";
 import { validateTenantInput, sanitizeText } from "../../../packages/validation/src";
-import { stageLocalGeoJson, stageImdfUnits } from "../../../packages/geospatial-import/src";
-import { randomUUID } from "crypto";
+import { stageLocalGeoJson, stageImdfUnits, inspectFloorplanAsset, extractSvgPolygons } from "../../../packages/geospatial-import/src";
+import { createHash, randomUUID } from "crypto";
+import { FileInterceptor } from "@nestjs/platform-express";
+import type { Response } from "express";
 import { loadStore, store } from "./common/store";
 import { ok, fail, requireRole } from "./common/http";
 import { JwtGuard, signToken, checkPassword, hashPassword } from "./auth/auth";
@@ -128,9 +130,52 @@ class ApiController {
   async createUser(@Body() body:any,@Req() req:any){const actor=requireRole(req,["admin"]);const email=typeof body?.email==="string"?body.email.trim().toLowerCase():"";const password=typeof body?.password==="string"?body.password:"";const role=["admin","editor","viewer"].includes(body?.role)?body.role:"viewer";if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||password.length<12||password.length>256)fail(HttpStatus.BAD_REQUEST,"INVALID_USER","Valid email and password of 12-256 characters required");const id=await store.createUser(actor.userId,email,await hashPassword(password),role);await this.svc.audit(actor.userId,"CREATE","user",id,`Created ${role} account`);return ok({id,email,role});}
   @Delete("admin/:entity/:id") @UseGuards(JwtGuard)
   async deleteEntity(@Param("entity") entity:string,@Param("id") id:string,@Req() req:any){const user=requireRole(req,["admin"]);const n=await store.deleteEntity(entity,id);if(!n)fail(HttpStatus.NOT_FOUND,"NOT_FOUND","Record not found");await this.svc.audit(user.userId,"DELETE",entity,id,"Deleted record");return ok({deleted:true,id});}
+  @Post("admin/floorplans/upload") @UseGuards(JwtGuard) @UseInterceptors(FileInterceptor("file",{limits:{fileSize:10*1024*1024,files:1,fields:8,fieldSize:4096,parts:9}}))
+  async uploadFloorplan(@UploadedFile() file:any,@Body() body:any,@Req() req:any){
+    const user=requireRole(req,["admin","editor"]);
+    if(!file||!Buffer.isBuffer(file.buffer)||file.buffer.length===0)fail(HttpStatus.BAD_REQUEST,"MISSING_FILE","Select a non-empty floor-plan file");
+    const facilityId=typeof body?.facilityId==="string"?body.facilityId:"";
+    const facility=store.facilities.find(f=>f.id===facilityId);if(!facility)fail(HttpStatus.BAD_REQUEST,"INVALID_FACILITY","Select an existing facility");
+    const levelId=typeof body?.levelId==="string"?body.levelId:"";
+    if(levelId&&!store.levels.some(l=>l.id===levelId&&l.facilityId===facilityId))fail(HttpStatus.BAD_REQUEST,"INVALID_LEVEL","Selected floor does not belong to this facility");
+    const detected=inspectFloorplanAsset(file.originalname,file.buffer);
+    if(!detected.accepted)fail(HttpStatus.UNSUPPORTED_MEDIA_TYPE,"UNSUPPORTED_FILE","Only signature-identified GeoJSON, IMDF ZIP, SVG, or PDF files are accepted");
+    const acceptedMime:Record<string,string[]>={GEOJSON:["application/geo+json","application/json","text/json","application/octet-stream"],IMDF:["application/zip","application/x-zip-compressed","application/octet-stream"],SVG:["image/svg+xml","application/xml","text/xml","application/octet-stream"],PDF:["application/pdf","application/octet-stream"]};
+    if(!acceptedMime[detected.format]?.includes(String(file.mimetype).toLowerCase()))fail(HttpStatus.UNSUPPORTED_MEDIA_TYPE,"MIME_MISMATCH","Declared MIME type does not match the detected floor-plan format");
+    const allowedExt:Record<string,RegExp>={GEOJSON:/\.(geojson|json)$/i,IMDF:/\.(imdf|zip)$/i,SVG:/\.svg$/i,PDF:/\.pdf$/i};
+    if(!allowedExt[detected.format].test(file.originalname))fail(HttpStatus.UNSUPPORTED_MEDIA_TYPE,"EXTENSION_MISMATCH","Filename extension does not match detected file content");
+    const fileName=sanitizeText(file.originalname).replace(/[^a-zA-Z0-9._-]/g,"_").slice(-120)||`floorplan.${detected.format.toLowerCase()}`;
+    const id=randomUUID(),assetId=randomUUID(),now=new Date().toISOString(),warnings:string[]=[];let draftSpaces:any[]=[],vectorExtraction:any=null;
+    try{
+      if(detected.format==="GEOJSON"){
+        const parsed=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(file.buffer));
+        if(!Array.isArray(parsed?.features))throw new Error("Expected a GeoJSON FeatureCollection with a features array");
+        const features=parsed.features.map((f:any)=>({...f,properties:{...(f?.properties??{}),levelId:f?.properties?.levelId||levelId}}));
+        const staged=stageLocalGeoJson({...parsed,features},{facilityId,allowedLevelIds:store.levels.filter(l=>l.facilityId===facilityId).map(l=>l.id),now});draftSpaces=staged.spaces;warnings.push(...staged.warnings);
+        if(!levelId&&draftSpaces.some(s=>!s.levelId))throw new Error("Select a floor or provide levelId on every GeoJSON feature");
+      }else if(detected.format==="SVG"){
+        vectorExtraction=extractSvgPolygons(new TextDecoder("utf-8",{fatal:true}).decode(file.buffer));
+        warnings.push("Extracted closed SVG vector shapes are source-coordinate outlines, not metric floor geometry. Calibrate before saving as spaces.",...vectorExtraction.warnings);
+      }else if(detected.format==="PDF")warnings.push("Original PDF retained for review. Raster preview, vector extraction, page selection, and scale calibration are not implemented; trace manually in Studio.");
+      else warnings.push("IMDF archive retained safely without extraction. ZIP contents, manifest, feature relations, compression ratio, and level references were not processed; do not treat as imported geometry.");
+    }catch(error:any){fail(HttpStatus.BAD_REQUEST,"INVALID_FLOORPLAN",error instanceof SyntaxError?"File content is not valid JSON":String(error?.message??"Unable to inspect floor-plan content").slice(0,300));}
+    const checksum=createHash("sha256").update(file.buffer).digest("hex");
+    const record:any={id,facilityId,levelId:levelId||null,filename:fileName,format:detected.format,sourceUrl:typeof body.sourceUrl==="string"&&/^https:\/\//i.test(body.sourceUrl)?body.sourceUrl:null,license:body.license??"UNKNOWN",reuseStatus:"NOT_REVIEWED",status:"REVIEW_REQUIRED",createdAt:now,warnings,featureCount:draftSpaces.length,draftSpaces,vectorExtraction,assetId,sha256:checksum,byteSize:file.buffer.length,createdBy:user.userId,calibration:null};
+    await store.setImport(id,record);
+    const asset=await store.saveSourceAsset({id:assetId,facilityId,importJobId:id,uploadedBy:user.userId,filename:fileName,format:detected.format,mime:String(file.mimetype),bytes:file.buffer,sha256:checksum});
+    if(asset.id!==assetId)record.assetId=asset.id;
+    await store.setImport(id,record);await this.svc.audit(user.userId,"UPLOAD","source_asset",record.assetId,`Retained ${detected.format} floor-plan source (${file.buffer.length} bytes; sha256 ${checksum})`);
+    return ok({...record,draftSpaces:undefined,vectorExtraction:vectorExtraction?{viewBox:vectorExtraction.viewBox,polygonCount:vectorExtraction.polygons.length,warnings:vectorExtraction.warnings}:null});
+  }
+  @Get("admin/source-assets/:id") @UseGuards(JwtGuard)
+  async downloadSourceAsset(@Param("id") id:string,@Req() req:any,@Res() res:Response){requireRole(req,["admin","editor"]);const asset=await store.getSourceAsset(id);if(!asset)fail(HttpStatus.NOT_FOUND,"NOT_FOUND","Source asset not found");res.setHeader("Content-Type","application/octet-stream");res.setHeader("Content-Disposition",`attachment; filename="${String(asset.original_filename).replace(/[^a-zA-Z0-9._-]/g,"_")}"`);res.setHeader("X-Content-Type-Options","nosniff");res.setHeader("Cache-Control","private, no-store");res.send(asset.original_bytes);}
+  @Get("admin/facilities/:id/imports") @UseGuards(JwtGuard)
+  async listImports(@Param("id") id:string,@Req() req:any){requireRole(req,["admin","editor"]);return ok(await store.listImportJobs(id));}
   @Post("admin/floorplans/import") @UseGuards(JwtGuard)
   async importFloorplan(@Body() body:any,@Req() req:any){const user=requireRole(req,["admin"]); if(!body?.filename||!body?.sourceUrl)fail(HttpStatus.BAD_REQUEST,"INVALID_IMPORT","filename and sourceUrl required");if(typeof body.filename!=="string"||body.filename.length>200||typeof body.sourceUrl!=="string"||!/^https:\/\//i.test(body.sourceUrl))fail(HttpStatus.BAD_REQUEST,"INVALID_IMPORT","filename and HTTPS sourceUrl are required");const facilityId=typeof body.facilityId==="string"?body.facilityId:"tokyo-station";const facility=store.facilities.find(f=>f.id===facilityId);if(!facility)fail(HttpStatus.NOT_FOUND,"NOT_FOUND","Facility not found");const id=randomUUID();let draftSpaces:any[]=[];let warnings=["No geometry file was uploaded. This record is source metadata only."];if(body.geojson!==undefined||body.imdfUnits!==undefined){try{const options={facilityId,allowedLevelIds:store.levels.filter(l=>l.facilityId===facilityId).map(l=>l.id)};const staged=body.imdfUnits!==undefined?stageImdfUnits(body.imdfUnits,options):stageLocalGeoJson(body.geojson,options);draftSpaces=staged.spaces;warnings=staged.warnings;}catch(e:any){fail(HttpStatus.BAD_REQUEST,"INVALID_GEOMETRY",e.message)}}const record={id,facilityId,filename:sanitizeText(body.filename).slice(0,200),sourceUrl:body.sourceUrl,license:"UNKNOWN",reuseStatus:"NOT_REVIEWED",status:"REVIEW_REQUIRED",createdAt:new Date().toISOString(),warnings,featureCount:draftSpaces.length,draftSpaces,createdBy:user.userId};await store.setImport(id,record);await this.svc.audit(user.userId,"IMPORT","geometry",id,`Registered ${draftSpaces.length} review-only geometry features`);return ok({...record,draftSpaces:undefined});}
-  @Get("admin/imports/:id") @UseGuards(JwtGuard) getImport(@Param("id") id:string,@Req() req:any){requireRole(req,["admin"]);const v=store.getImport(id);if(!v)fail(HttpStatus.NOT_FOUND,"NOT_FOUND","Import not found");return ok(v);}
+  @Patch("admin/imports/:id/calibration") @UseGuards(JwtGuard)
+  async calibrateImport(@Param("id") id:string,@Body() body:any,@Req() req:any){const user=requireRole(req,["admin","editor"]);const job=store.getImport(id);if(!job)fail(HttpStatus.NOT_FOUND,"NOT_FOUND","Import not found");if(body?.targetCRS!=="FACILITY_LOCAL_METRES"||body?.targetUnits!=="metres")fail(HttpStatus.BAD_REQUEST,"INVALID_CALIBRATION","Calibration targets must be explicitly declared facility-local metres");if(!Array.isArray(body?.controlPoints)||body.controlPoints.length<2||body.controlPoints.length>50)fail(HttpStatus.BAD_REQUEST,"INVALID_CALIBRATION","Provide 2 to 50 source-to-local control point pairs");let transform:any;try{transform=calibrateSimilarity(body.controlPoints);}catch(e:any){fail(HttpStatus.BAD_REQUEST,"INVALID_CALIBRATION",String(e?.message??"Control point calibration failed"));}const calibration={version:(job.calibration?.version??0)+1,sourceCRS:sanitizeText(body.sourceCRS??"SOURCE_LOCAL"),targetCRS:"FACILITY_LOCAL_METRES",targetUnits:"metres",controlPoints:body.controlPoints,transform,accuracy:{rmsErrorM:transform.rmsError,maxErrorM:transform.maxErrorM,status:transform.rmsError>1?"HIGH_RESIDUAL_REVIEW_REQUIRED":"USER_CALIBRATED_NOT_SURVEYED"},calibratedBy:user.userId,calibratedAt:new Date().toISOString()};const updated={...job,calibration};await store.setImport(id,updated);await this.svc.audit(user.userId,"CALIBRATE","geometry_import",id,`Stored calibration v${calibration.version}; RMS residual ${transform.rmsError.toFixed(3)} m`);return ok(calibration);}
+  @Get("admin/imports/:id") @UseGuards(JwtGuard) getImport(@Param("id") id:string,@Req() req:any){requireRole(req,["admin","editor"]);const v=store.getImport(id);if(!v)fail(HttpStatus.NOT_FOUND,"NOT_FOUND","Import not found");return ok(v);}
 }
 
 @Module({controllers:[ApiController],providers:[AppService]})

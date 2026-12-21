@@ -1,4 +1,5 @@
 export * from "./formats";
+export * from "./svg";
 
 import type { Space } from "@layera/shared-types";
 

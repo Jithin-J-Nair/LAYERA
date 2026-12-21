@@ -13,7 +13,7 @@
 | Typed API client | IMPLEMENTED | `packages/api-client/src/index.ts` |
 | Interactive 3D explorer | TESTED | Next.js/R3F polygon viewer build, API data load, level selection, selection, explode control, route overlay. Demo geometry only |
 | Studio prototype | TESTED | Next build; gated login, content create, source intake, publish, audit interfaces |
-| Import pipeline | IN_PROGRESS | GeoJSON and extracted IMDF Unit Polygon data can be staged as UNVERIFIED drafts; PDF/SVG signature identification only. No PDF/SVG extraction, IMDF archive validation, file storage, georeferencing, or publish approval |
+| Import pipeline | PARTIAL / NOT RELEASE-READY | Authenticated 10 MiB upload, SHA-256 source asset storage, GeoJSON staging, bounded SVG polygon outline extraction, similarity calibration endpoint, and Studio tracing/review workspace. PDF/IMDF originals retained but not parsed; no full IMDF validation, PDF extraction/rendering, WGS84 workflow, topology suite, approval/immutable publish integration. See `PHASE3_VERIFICATION.md` |
 | AI provider/tool calling | BLOCKED | no configured model integration; deterministic grounded response only |
 | Android app/APK | BLOCKED | Android SDK/Gradle missing; no project/artifact |
 | Offline packs | NOT_STARTED | — |

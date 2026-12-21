@@ -37,7 +37,7 @@ afterAll(async () => { if(!appClosedPool)await pgPool?.end(); await socketServer
 describe("PostgreSQL/PostGIS repository and migrations", () => {
   it("executes every migration and safely skips matching checksums on rerun", async () => {
     const r = await pgPool.query("SELECT filename FROM schema_migrations ORDER BY filename");
-    expect(r.rows.map((x: any) => x.filename)).toEqual(["001_initial.sql", "002_spatial_integrity.sql", "003_relationship_delete_policies.sql"]);
+    expect(r.rows.map((x: any) => x.filename)).toEqual(["001_initial.sql", "002_spatial_integrity.sql", "003_relationship_delete_policies.sql", "004_source_assets.sql"]);
     const indexes = await pgPool.query("SELECT indexname FROM pg_indexes WHERE indexname='space_geometries_gix'");
     expect(indexes.rows).toHaveLength(1);
     const postgisInfo = await pgPool.query("SELECT PostGIS_Full_Version() AS version");
@@ -127,6 +127,19 @@ describe("PostgreSQL/PostGIS repository and migrations", () => {
       const loginBody=await login.json() as any;
       expect(login.status,JSON.stringify(loginBody)).toBe(200);
       const {data:{token}}=loginBody;
+      const draftLevel:Level={id:"http-upload-floor",facilityId:"db-test",code:"T1",label:"Test Floor",labelJa:"",elevationM:0,elevationConfidence:"UNVERIFIED",order:20,operator:"",area:"",visible:true,geometryRef:null,accessibility:{stepFree:false,notes:""},neighbors:[]};
+      await store.upsertLevel(draftLevel);
+      const uploadPayload={type:"FeatureCollection",features:[{type:"Feature",id:"upload-space",properties:{id:"upload-space",name:"Review space",kind:"UNMAPPED"},geometry:{type:"Polygon",coordinates:[[[0,0],[4,0],[3,3],[0,0]]]}}]};
+      const uploadForm=new FormData();uploadForm.append("facilityId","db-test");uploadForm.append("levelId",draftLevel.id);uploadForm.append("file",new Blob([JSON.stringify(uploadPayload)],{type:"application/geo+json"}),"review.geojson");
+      const uploaded=await fetch(`${base}/admin/floorplans/upload`,{method:"POST",headers:{authorization:`Bearer ${token}`},body:uploadForm});
+      const uploadBody=await uploaded.json() as any;
+      expect(uploaded.status,JSON.stringify(uploadBody)).toBe(201);
+      expect(uploadBody.data.featureCount).toBe(1);expect(uploadBody.data.draftSpaces).toBeUndefined();
+      const imported=await fetch(`${base}/admin/imports/${uploadBody.data.id}`,{headers:{authorization:`Bearer ${token}`}});
+      expect((await imported.json() as any).data.draftSpaces[0].confidence).toBe("UNVERIFIED");
+      const original=await fetch(`${base}/admin/source-assets/${uploadBody.data.assetId}`,{headers:{authorization:`Bearer ${token}`}});
+      expect(original.status).toBe(200);expect(await original.text()).toBe(JSON.stringify(uploadPayload));
+      expect((await pgPool.query("SELECT sha256,byte_size FROM source_assets WHERE id=$1",[uploadBody.data.assetId])).rowCount).toBe(1);
       const write=await fetch(`${base}/admin/buildings`,{method:"POST",headers:{"content-type":"application/json",authorization:`Bearer ${token}`},body:JSON.stringify({id:"http-building",facilityId:"db-test",name:"HTTP persisted building"})});
       const writeBody=await write.json() as any;
       expect(write.status,JSON.stringify(writeBody)).toBe(201);

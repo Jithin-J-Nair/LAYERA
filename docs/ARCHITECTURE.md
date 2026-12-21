@@ -2,6 +2,10 @@
 
 LAYERA is a TypeScript npm-workspaces monorepo. `apps/api` is a NestJS HTTP API; `packages/shared-types`, `spatial-core`, `navigation-engine`, `validation`, and `api-client` define reusable domain contracts, search/geometry logic, pathfinding, validation, and typed transport. Tokyo Station fixture data is isolated under `data/tokyo-station` with provenance and confidence classifications. The API requires PostgreSQL/PostGIS. On startup it loads a read snapshot from relational tables; supported mutations write SQL before updating the in-process snapshot. Migrations are checksum-tracked and run by the Compose API entrypoint. There is no JSON persistence fallback and migrations do not seed synthetic fixtures. The cache is process-local, so deploy one API replica until invalidation is added.
 
+## Phase 3 additions (partial)
+
+`source_assets` stores immutable upload bytes and checksum separately from geometry. Authenticated upload creates a review job, with supported GeoJSON staging, restricted SVG extraction, and operator control-point similarity calibration. Admin Studio provides a source-coordinate workspace and saves through existing space persistence. This is not yet a canonical source-linked draft/approval pipeline or public-viewer publication gate. See `PHASE3_VERIFICATION.md`.
+
 ## Runtime boundaries
 - Public reads: facility, levels, spaces, place search/details, scene manifest/level, sources.
 - Routing: A* graph engine over fixture nodes and edges; step-free modes filter to verified accessible edges.
