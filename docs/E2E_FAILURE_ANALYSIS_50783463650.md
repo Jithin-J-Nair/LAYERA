@@ -16,3 +16,13 @@
 ## Finding
 
 **Root cause is not established from available evidence.** The CI run proves the browser test started and exceeded its 180-second test budget, but not whether it stalled in application behavior, a locator/action, a rendering wait, or test orchestration. The prior failure report is insufficient to justify changing application code or increasing timeouts. No E2E change is justified from this evidence alone. Next diagnostic increment should persist a last-checkpoint marker and capture browser request/response failures and per-step timings in the JSON report/annotations so a constrained-runner timeout identifies its exact step; retain the real workflow assertions.
+
+## Follow-up run — 50787722082 (commit `8b60b291ec8b81ffa681f64d59dfad612f8b4a54`)
+
+- `quality` passed, including lint/type checks, unit suite, spatial validation, and production builds.
+- `postgres-postgis` passed against the CI PostgreSQL 16 / PostGIS 3.4 service, including migrations and database integration tests.
+- `browser-e2e` again failed with **`Test timeout of 180000ms exceeded`**. The API, Studio and public web servers started and returned root routes; this still does not identify which in-test action stalled.
+- The browser-job annotation provides no checkpoint/step. CI has uploaded `playwright-e2e-artifacts`, but both runner logs and artifact download failed with EOF from GitHub's temporary results/blob storage URLs. The exact root cause therefore remains **undetermined**, and there is not enough evidence to make a product-code change safely.
+- The branch-local browser executable is absent and Docker is unavailable, so this workspace cannot reproduce the PostgreSQL-backed browser run.
+
+The workflow now records step names/checkpoints, console and request failures, page crashes and a redacted page diagnostic attachment. The CI failure reporter now surfaces the last completed Playwright steps and checkpoint names directly in annotations (without dumping page text or response bodies), so a subsequent accessible run can localize the stall. The 180-second timeout and acceptance assertions remain unchanged. This instrumentation is diagnostic only; it does not repair or establish the cause of the timeout.

@@ -1,6 +1,6 @@
 # Phase 3 Verification — partial implementation
 
-Updated 2026-12-21. This report distinguishes implemented code from release-gate evidence. Phase 3 is **not complete**.
+Updated 2026-12-21. This report distinguishes implemented code from release-gate evidence. Phase 3 is **not complete**. The verification counts below describe the earlier Phase 3 verification revision, not the latest branch-wide suite; current counts and CI state are recorded in `docs/STATUS.md`.
 
 ## Implemented in this change
 

@@ -7,27 +7,47 @@ const adminPassword = 'E2E-Password-2026!Stable';
 const browserDiagnostics: { checkpoint: string; at: string; detail?: string }[] = [];
 const diagnosticPages: Page[] = [];
 
+const redact = (value: string) => value
+  .replace(/Bearer\s+[A-Za-z0-9._~-]+/gi, 'Bearer [REDACTED]')
+  .replace(/(password|passwd|token|authorization|cookie|secret|api[_-]?key)(\s*[=:]\s*)[^\s&,;]+/gi, '$1$2[REDACTED]')
+  .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[REDACTED_EMAIL]')
+  .slice(0, 2_000);
+const safeUrl = (raw: string) => {
+  try { const url = new URL(raw); return `${url.origin}${url.pathname}`; }
+  catch { return '[unavailable URL]'; }
+};
+
 // Preserve the last known phase and browser failures even when the enclosing test times out.
 test.afterEach(async ({ page }, testInfo) => {
-  const pages = [...new Set([page, ...diagnosticPages])];
-  const snapshots = await Promise.all(pages.map(async (candidate) => {
-    if (candidate.isClosed()) return { url: '(closed)' };
-    try {
-      return {
-        url: candidate.url(),
-        title: await candidate.title(),
-        bodyText: (await candidate.locator('body').innerText({ timeout: 2_000 })).slice(0, 5_000),
-      };
-    } catch (error) {
-      return { url: candidate.url(), snapshotError: String(error) };
-    }
-  }));
-  await testInfo.attach('browser-diagnostics.json', {
-    body: Buffer.from(JSON.stringify({ checkpoints: browserDiagnostics, pages: snapshots }, null, 2)),
-    contentType: 'application/json',
-  });
-  diagnosticPages.length = 0;
-  browserDiagnostics.length = 0;
+  try {
+    const pages = [...new Set([page, ...diagnosticPages])];
+    const snapshots = await Promise.all(pages.map(async (candidate) => {
+      if (candidate.isClosed()) return { url: '(closed)' };
+      try {
+        return {
+          url: safeUrl(candidate.url()),
+          title: redact(await candidate.title()),
+          bodyText: redact(await candidate.locator('body').innerText({ timeout: 2_000 })),
+        };
+      } catch (error) {
+        return { url: safeUrl(candidate.url()), snapshotError: redact(String(error)) };
+      }
+    }));
+    await testInfo.attach('browser-diagnostics.json', {
+      body: Buffer.from(JSON.stringify({
+        checkpoints: browserDiagnostics.map((entry) => ({ ...entry, detail: entry.detail ? redact(entry.detail) : undefined })),
+        pages: snapshots,
+        errors: testInfo.errors.map((error) => redact(error.message)),
+      }, null, 2)),
+      contentType: 'application/json',
+    });
+  } catch (error) {
+    // Diagnostics must never replace the original assertion, navigation, crash, or timeout failure.
+    console.error(`[E2E diagnostics unavailable] ${redact(String(error))}`);
+  } finally {
+    diagnosticPages.length = 0;
+    browserDiagnostics.length = 0;
+  }
 });
 
 test('browser workflow: demo facility upload, recovery, edit, 3D, approval, public render, second revision and rollback', async ({ page, browser }) => {
@@ -41,14 +61,15 @@ test('browser workflow: demo facility upload, recovery, edit, 3D, approval, publ
   const watchPage = (candidate: Page) => {
     diagnosticPages.push(candidate);
     candidate.on('console', (message) => {
-      if (message.type() === 'error') consoleErrors.push(message.text());
+      if (message.type() === 'error') consoleErrors.push(redact(message.text()));
     });
-    candidate.on('pageerror', (error) => consoleErrors.push(error.message));
+    candidate.on('pageerror', (error) => consoleErrors.push(redact(error.message)));
+    candidate.on('crash', () => consoleErrors.push('Browser page crashed'));
     candidate.on('requestfailed', (request) => {
-      networkFailures.push(`${request.method()} ${request.url()} failed: ${request.failure()?.errorText}`);
+      networkFailures.push(redact(`${request.method()} ${safeUrl(request.url())} failed: ${request.failure()?.errorText ?? 'unknown failure'}`));
     });
     candidate.on('response', (response) => {
-      if (response.status() >= 400) networkFailures.push(`${response.status()} ${response.request().method()} ${response.url()}`);
+      if (response.status() >= 400) networkFailures.push(redact(`${response.status()} ${response.request().method()} ${safeUrl(response.url())}`));
     });
   };
   watchPage(page);
@@ -68,7 +89,7 @@ test('browser workflow: demo facility upload, recovery, edit, 3D, approval, publ
       await expect(page.locator('.studio')).toBeVisible({ timeout: 15_000 });
     } catch {
       const loginAlert = await page.locator('.login-card .alert').allTextContents();
-      throw new Error(`Studio login did not complete; alert=${loginAlert.join(' | ') || '(none)'}; url=${page.url()}; consoleErrors=${consoleErrors.join(' || ') || '(none)'}; network=${networkFailures.slice(-20).join(' || ') || '(none)'}`);
+      throw new Error(redact(`Studio login did not complete; alert=${loginAlert.join(' | ') || '(none)'}; url=${safeUrl(page.url())}; consoleErrors=${consoleErrors.join(' || ') || '(none)'}; network=${networkFailures.slice(-20).join(' || ') || '(none)'}`));
     }
     await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
     checkpoint('Studio authenticated');

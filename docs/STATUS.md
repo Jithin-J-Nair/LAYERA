@@ -20,7 +20,7 @@
 | Offline packs | NOT_STARTED | — |
 | Docker/PostGIS deployment | BLOCKED | Docker unavailable; no deployment |
 | Facility data completeness report | IMPLEMENTED / TESTED | `npm run validate:spatial` reports verified/unverified tenant positions, missing or mismatched floors/locations, duplicate names, source/licence gaps, and geometry confidence counts; this is a coverage inventory, not proof of spatial accuracy |
-| Automated tests | TESTED | Current local baseline: `npm test`: 26 passing tests across 5 files; API HTTP/E2E against production image remains untested |
+| Automated tests | PARTIAL / NOT RELEASE-READY | Local `npm test`: 26 passing tests across 5 files; `npm run lint` and production workspace builds pass. CI run `50787722082` passed `quality` and `postgres-postgis` on commit `8b60b29`, but `browser-e2e` again timed out at 180 seconds. Root cause remains unlocalized because GitHub result-storage log/artifact downloads returned EOF. The 180-second budget and workflow assertions were not relaxed; next run has redacted browser and step diagnostics. See `docs/E2E_FAILURE_ANALYSIS_50783463650.md`. |
 | Dependency audit | IN_PROGRESS | `npm audit --omit=dev` reports 0; full audit reports 3 moderate dev-toolchain advisories (`@nestjs/cli`, `glob`, `minimatch`) pending triage |
 
 ## Separate completion metrics

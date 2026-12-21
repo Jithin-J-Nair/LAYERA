@@ -1,6 +1,6 @@
 # Floor-plan import
 
-> **Phase 3 status (2026-12-21): partial; not release-ready.** The current admin upload endpoint retains signature-checked originals (10 MiB limit) and stages local GeoJSON, extracts a restricted subset of SVG outlines, and supports operator control-point similarity calibration. PDF and IMDF archives are retained without parsing. Review `PHASE3_VERIFICATION.md` before relying on this workflow. and review pipeline
+> **Phase 3 status (2026-12-21): partial; not release-ready.** The current admin upload endpoint retains signature-checked originals (10 MiB limit) and stages local GeoJSON, extracts a restricted subset of SVG outlines, and supports operator control-point similarity calibration. PDF and IMDF archives are retained without parsing. Review `PHASE3_VERIFICATION.md` before relying on this workflow.
 
 ## Current safe intake
 
