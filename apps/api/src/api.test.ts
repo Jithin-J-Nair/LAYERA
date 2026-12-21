@@ -3,7 +3,7 @@ import { buildGraph, findRoute } from "@layera/navigation-engine";
 import type { RoutingNode, RoutingEdge } from "@layera/shared-types";
 import { validateTenantInput, sanitizeText } from "@layera/validation";
 import { searchScore, normalizeSearchText } from "@layera/spatial-core";
-import { stageLocalGeoJson } from "@layera/geospatial-import";
+import { stageLocalGeoJson, inspectFloorplanAsset, stageImdfUnits } from "@layera/geospatial-import";
 
 const nodes: RoutingNode[] = [
   { id:"a",facilityId:"f",levelId:"1",x:0,y:0,kind:"WAYPOINT",label:"A",spaceId:null },
@@ -48,6 +48,19 @@ describe("LAYERA API foundations",()=>{
     expect(staged.spaces[0].polygon).toHaveLength(4);
     expect(staged.warnings.join(" ")).toContain("no CRS transform");
     expect(()=>stageLocalGeoJson({type:"FeatureCollection",features:[{type:"Feature",properties:{id:"x",levelId:"L2",name:"x",kind:"SHOP"},geometry:{type:"Polygon",coordinates:[[[0,0],[1,0],[1,1],[0,0]]]}}]},{facilityId:"fac-1",allowedLevelIds:["L1"]})).toThrow(/unknown levelId/);
+  });
+  it("identifies PDF and SVG source assets without claiming geometry extraction",()=>{
+    const pdf=inspectFloorplanAsset("plan.pdf",new Uint8Array([0x25,0x50,0x44,0x46,0x2d]));
+    const svg=inspectFloorplanAsset("drawing.svg",new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"></svg>'));
+    expect(pdf.format).toBe("PDF");
+    expect(svg.format).toBe("SVG");
+    expect(pdf.action).toContain("human scale/orientation calibration");
+  });
+  it("stages extracted IMDF Units as unverified features, requiring explicit level mapping",()=>{
+    const staged=stageImdfUnits({type:"FeatureCollection",features:[{type:"Feature",id:"unit-1",feature_type:"unit",properties:{level_id:"L1",name:{en:"Unit one"},category:"retail"},geometry:{type:"Polygon",coordinates:[[[0,0],[2,0],[2,2],[0,2],[0,0]]]}}]},{facilityId:"fac-1",allowedLevelIds:["L1"]});
+    expect(staged.spaces[0].confidence).toBe("UNVERIFIED");
+    expect(staged.spaces[0].kind).toBe("SHOP");
+    expect(()=>stageImdfUnits({type:"FeatureCollection",features:[{type:"Feature",id:"u",feature_type:"unit",properties:{level_id:"wrong",name:{en:"x"},category:"unknown"},geometry:{type:"Polygon",coordinates:[[[0,0],[2,0],[2,2],[0,0]]]}}]},{facilityId:"fac-1",allowedLevelIds:["L1"]})).toThrow(/unknown levelId/);
   });
   it("validates tenant fields and sanitizes markup characters",()=>{
     expect(validateTenantInput({nameJa:"店",nameEn:"Shop",category:"Retail",level:"1F"}).ok).toBe(true);

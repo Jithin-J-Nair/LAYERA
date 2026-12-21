@@ -4,7 +4,7 @@
 
 LAYERA is a spatial-intelligence platform prototype for interactive facility models and navigation. The current integrated slice includes a NestJS API, TypeScript shared spatial/routing packages, a Next.js + React Three Fiber explorer, and LAYERA STUDIO prototype.
 
-> **Data warning:** the current Tokyo Station shapes, level elevations, tenant-zone placements and graph connections are synthetic demonstration fixtures, not verified geometry. Do not use the app for real-world wayfinding. Source URLs in the provenance ledger are research leads supplied in the brief; they have not been fetched or reuse-authorized.
+> **Data warning:** Tokyo Station official pages were reviewed for descriptive facts, but no station geometry, shop positions, or routes were imported. Existing shapes, level elevations, tenant placements, and graph connections remain synthetic demonstration fixtures and must not be used for real-world wayfinding. GRANSTA site terms restrict content reuse; permissions for other map content are unconfirmed. See `docs/OFFICIAL_SOURCE_RESEARCH.md`.
 
 ## Run locally
 
