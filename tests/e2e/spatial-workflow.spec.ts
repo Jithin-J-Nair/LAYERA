@@ -137,14 +137,17 @@ test('browser workflow: demo facility upload, recovery, edit, 3D, approval, publ
     await expect(page.getByText('Synthetic LAYERA DEMO FACILITY created. No real-world dimensions or place claims.')).toBeVisible();
     checkpoint('facility creation notice rendered');
     const facilitySelect = page.getByLabel('Active facility');
-    await facilitySelect.selectOption({ label: 'LAYERA DEMO FACILITY' });
     facilityId = await facilitySelect.inputValue();
-    checkpoint('active facility selected', `facility=${facilityId}`);
+    await expect(facilitySelect.locator('option:checked')).toHaveText('LAYERA DEMO FACILITY');
+    checkpoint('created facility is active', `facility=${facilityId}`);
+    // Creation already selects the new facility. Re-selecting it fires switchFacility, whose
+    // asynchronous completion returns Studio to Overview and unmounts the floor selector.
     const firstFloor = await page.getByLabel('Floor').locator('option').filter({ hasText: 'DEMO FLOOR 1' }).getAttribute('value');
     if (!firstFloor) throw new Error('Synthetic D1 floor was not listed in Studio');
+    checkpoint('demo floor option found', `level=${firstFloor}`);
     await page.getByLabel('Floor').selectOption(firstFloor);
     levelId = firstFloor;
-    checkpoint('synthetic facility created', `facility=${facilityId}; level=${levelId}`);
+    checkpoint('demo floor selected', `facility=${facilityId}; level=${levelId}`);
   });
 
   await test.step('upload, validate, and stage the source floorplan', async () => {
