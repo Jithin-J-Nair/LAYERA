@@ -5,7 +5,21 @@ import path from 'node:path';
 const adminEmail = process.env.ADMIN_EMAIL ?? 'e2e-admin@layera.invalid';
 const adminPassword = 'E2E-Password-2026!Stable';
 const browserDiagnostics: { checkpoint: string; at: string; detail?: string }[] = [];
+const browserNetwork: { event: string; at: string; method: string; url: string; status?: number; elapsedMs?: number }[] = [];
+const requestStartedAt = new WeakMap<object, number>();
 const diagnosticPages: Page[] = [];
+const diagnosticsFile = path.join(process.cwd(), 'test-results', 'e2e-diagnostics.json');
+const persistDiagnostics = () => {
+  try {
+    fs.mkdirSync(path.dirname(diagnosticsFile), { recursive: true });
+    fs.writeFileSync(diagnosticsFile, JSON.stringify({
+      checkpoints: browserDiagnostics,
+      network: browserNetwork.slice(-100),
+    }, null, 2));
+  } catch (error) {
+    console.error(`[E2E diagnostics unavailable] ${redact(String(error))}`);
+  }
+};
 
 const redact = (value: string) => value
   .replace(/Bearer\s+[A-Za-z0-9._~-]+/gi, 'Bearer [REDACTED]')
@@ -33,12 +47,15 @@ test.afterEach(async ({ page }, testInfo) => {
         return { url: safeUrl(candidate.url()), snapshotError: redact(String(error)) };
       }
     }));
+    const diagnosticPayload = JSON.stringify({
+      checkpoints: browserDiagnostics.map((entry) => ({ ...entry, detail: entry.detail ? redact(entry.detail) : undefined })),
+      network: browserNetwork.slice(-100),
+      pages: snapshots,
+      errors: testInfo.errors.map((error) => redact(error.message)),
+    }, null, 2);
+    fs.writeFileSync(diagnosticsFile, diagnosticPayload);
     await testInfo.attach('browser-diagnostics.json', {
-      body: Buffer.from(JSON.stringify({
-        checkpoints: browserDiagnostics.map((entry) => ({ ...entry, detail: entry.detail ? redact(entry.detail) : undefined })),
-        pages: snapshots,
-        errors: testInfo.errors.map((error) => redact(error.message)),
-      }, null, 2)),
+      path: diagnosticsFile,
       contentType: 'application/json',
     });
   } catch (error) {
@@ -47,6 +64,7 @@ test.afterEach(async ({ page }, testInfo) => {
   } finally {
     diagnosticPages.length = 0;
     browserDiagnostics.length = 0;
+    browserNetwork.length = 0;
   }
 });
 
@@ -54,9 +72,11 @@ test('browser workflow: demo facility upload, recovery, edit, 3D, approval, publ
   test.setTimeout(180_000);
   const consoleErrors: string[] = [];
   const networkFailures: string[] = [];
+  try { fs.rmSync(diagnosticsFile, { force: true }); } catch { /* the report hook will surface any subsequent write failure */ }
   const checkpoint = (name: string, detail?: string) => {
-    browserDiagnostics.push({ checkpoint: name, at: new Date().toISOString(), detail });
-    console.log(`[E2E checkpoint] ${name}${detail ? `: ${detail}` : ''}`);
+    browserDiagnostics.push({ checkpoint: name, at: new Date().toISOString(), detail: detail ? redact(detail) : undefined });
+    persistDiagnostics();
+    console.log(`[E2E checkpoint] ${name}${detail ? `: ${redact(detail)}` : ''}`);
   };
   const watchPage = (candidate: Page) => {
     diagnosticPages.push(candidate);
@@ -65,8 +85,22 @@ test('browser workflow: demo facility upload, recovery, edit, 3D, approval, publ
     });
     candidate.on('pageerror', (error) => consoleErrors.push(redact(error.message)));
     candidate.on('crash', () => consoleErrors.push('Browser page crashed'));
+    candidate.on('request', (request) => {
+      requestStartedAt.set(request, Date.now());
+      browserNetwork.push({ event: 'request', at: new Date().toISOString(), method: request.method(), url: safeUrl(request.url()) });
+      persistDiagnostics();
+    });
+    candidate.on('response', (response) => {
+      const request = response.request();
+      const started = requestStartedAt.get(request);
+      browserNetwork.push({ event: 'response', at: new Date().toISOString(), method: request.method(), url: safeUrl(response.url()), status: response.status(), elapsedMs: started ? Date.now() - started : undefined });
+      persistDiagnostics();
+    });
     candidate.on('requestfailed', (request) => {
-      networkFailures.push(redact(`${request.method()} ${safeUrl(request.url())} failed: ${request.failure()?.errorText ?? 'unknown failure'}`));
+      const failed = redact(`${request.method()} ${safeUrl(request.url())} failed: ${request.failure()?.errorText ?? 'unknown failure'}`);
+      networkFailures.push(failed);
+      browserNetwork.push({ event: `failed: ${failed}`, at: new Date().toISOString(), method: request.method(), url: safeUrl(request.url()) });
+      persistDiagnostics();
     });
     candidate.on('response', (response) => {
       if (response.status() >= 400) networkFailures.push(redact(`${response.status()} ${response.request().method()} ${safeUrl(response.url())}`));
@@ -99,10 +133,13 @@ test('browser workflow: demo facility upload, recovery, edit, 3D, approval, publ
   let facilityId = '';
   await test.step('create a deterministic synthetic facility and choose its floor', async () => {
     await page.getByRole('button', { name: 'Create LAYERA DEMO FACILITY' }).click();
+    checkpoint('create facility action returned');
     await expect(page.getByText('Synthetic LAYERA DEMO FACILITY created. No real-world dimensions or place claims.')).toBeVisible();
+    checkpoint('facility creation notice rendered');
     const facilitySelect = page.getByLabel('Active facility');
     await facilitySelect.selectOption({ label: 'LAYERA DEMO FACILITY' });
     facilityId = await facilitySelect.inputValue();
+    checkpoint('active facility selected', `facility=${facilityId}`);
     const firstFloor = await page.getByLabel('Floor').locator('option').filter({ hasText: 'DEMO FLOOR 1' }).getAttribute('value');
     if (!firstFloor) throw new Error('Synthetic D1 floor was not listed in Studio');
     await page.getByLabel('Floor').selectOption(firstFloor);

@@ -26,3 +26,10 @@
 - The branch-local browser executable is absent and Docker is unavailable, so this workspace cannot reproduce the PostgreSQL-backed browser run.
 
 The workflow now records step names/checkpoints, console and request failures, page crashes and a redacted page diagnostic attachment. The CI failure reporter now surfaces the last completed Playwright steps and checkpoint names directly in annotations (without dumping page text or response bodies), so a subsequent accessible run can localize the stall. The 180-second timeout and acceptance assertions remain unchanged. This instrumentation is diagnostic only; it does not repair or establish the cause of the timeout.
+
+## Follow-up run — 50788911989 (commit `ef3e5a700620f0eb1e6f24498cf3a3fe9b7ccf39`)
+
+- `quality` passed and CI's dedicated PostgreSQL 16 / PostGIS 3.4 workflow passed migrations, database tests, full tests, and production builds.
+- The browser test again hit the unchanged 180-second timeout. This time Playwright step timing in the failure annotation localizes the hang to `create a deterministic synthetic facility and choose its floor` (183,555 ms); the preceding empty-state/authentication step completed in 812 ms. This is more specific than earlier runs but **not yet the actual failing sub-operation** (button click, API call(s), notice, facility selection, or floor selection).
+- Artifacts and complete runner logs again could not be fetched due EOF from GitHub results storage. No screenshots or traces were available to inspect. Therefore do not claim an application root cause or fix at this point.
+- Follow-up code persists redacted checkpoint and request/response metadata incrementally to the artifact directory, adds checkpoints around create/selection sub-actions, and exposes the last requests from CI annotations. It records no request/response bodies, headers, cookies, or URL query strings. Acceptance assertions and timeout remain unchanged.

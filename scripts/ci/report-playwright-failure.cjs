@@ -35,15 +35,19 @@ if(!fs.existsSync(resultsPath)){
    console.error(`::error title=Playwright last steps::${stepSummary.replace(/%/g,'%25').replace(/\r/g,'%0D').replace(/\n/g,'%0A')}`);
    lines.push('Last recorded browser steps:', '', '```text', ...tailSteps.map(s=>`${s.status}: ${s.title} (${Math.round(s.duration??0)}ms)`), '```', '');
   }
-  for(const attachment of f.attachments){
-   if(attachment.name!=='browser-diagnostics.json'||!attachment.path)continue;
-   const resolved=path.resolve(attachment.path);
+  let emittedDiagnostics=false;
+  const diagnosticPaths=f.attachments.filter(a=>a.name==='browser-diagnostics.json'&&a.path).map(a=>path.resolve(a.path));
+  diagnosticPaths.push(path.resolve('test-results/e2e-diagnostics.json'));
+  for(const resolved of [...new Set(diagnosticPaths)]){
    if(!resolved.startsWith(path.resolve('test-results')+path.sep)||!fs.existsSync(resolved))continue;
    try{
     const diagnostic=JSON.parse(fs.readFileSync(resolved,'utf8'));
+    if(emittedDiagnostics)continue;
+    emittedDiagnostics=true;
     const checkpoints=(diagnostic.checkpoints??[]).map(x=>x.checkpoint).filter(Boolean).slice(-20);
     const urls=(diagnostic.pages??[]).map(x=>x.url).filter(Boolean);
-    const summary=`checkpoints=${checkpoints.join(' > ')||'(none)'}; pages=${urls.join(' | ')||'(none)'}`;
+    const network=(diagnostic.network??[]).slice(-30).map(x=>`${x.event} ${x.method} ${x.url}${x.status?` ${x.status}`:''}${x.elapsedMs!==undefined?` ${x.elapsedMs}ms`:''}`);
+    const summary=`checkpoints=${checkpoints.join(' > ')||'(none)'}; pages=${urls.join(' | ')||'(none)'}; network=${network.join(' | ')||'(none)'}`;
     console.error(`::error title=Playwright browser diagnostics::${summary.replace(/%/g,'%25').replace(/\r/g,'%0D').replace(/\n/g,'%0A')}`);
     lines.push('Browser checkpoint summary:', '', '```text', summary, '```', '');
    }catch(error){lines.push(`Could not parse browser diagnostics attachment: ${error.message}`,'');}
