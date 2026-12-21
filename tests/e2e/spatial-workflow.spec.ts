@@ -220,7 +220,7 @@ test('browser workflow: demo facility upload, recovery, edit, 3D, approval, publ
     await publicPage.getByRole('button', { name: /DEMO COFFEE ORIGINAL/ }).click();
     await expect(publicPage.getByRole('heading', { name: 'DEMO COFFEE ORIGINAL' })).toBeVisible();
     await publicPage.locator('.canvas-holder canvas').click({ position: { x: 400, y: 190 } });
-    await expect(publicPage.getByText('DEMO COFFEE ORIGINAL')).toBeVisible();
+    await expect(publicPage.getByRole('heading', { name: 'DEMO COFFEE ORIGINAL', level: 2 })).toBeVisible();
   });
 
   await test.step('publish a second immutable revision, then rollback', async () => {
@@ -231,11 +231,19 @@ test('browser workflow: demo facility upload, recovery, edit, 3D, approval, publ
     await page.getByRole('button', { name: /Approve \(admin\)/ }).click();
     await page.getByRole('button', { name: 'Publish DEMO' }).click();
     await expect(page.getByText(/DEMO publication v2/)).toBeVisible();
-    await expect(publicPage.getByText('DEMO COFFEE UPDATED')).toBeVisible({ timeout: 20_000 });
+    await publicPage.reload();
+    await expect(publicPage.getByRole('heading', { name: 'LAYERA DEMO FACILITY', level: 1 })).toBeVisible();
+    await publicPage.getByRole('textbox', { name: 'Search places' }).fill('DEMO COFFEE UPDATED');
+    await publicPage.getByRole('button', { name: /DEMO COFFEE UPDATED/ }).click();
+    await expect(publicPage.getByRole('heading', { name: 'DEMO COFFEE UPDATED', level: 2 })).toBeVisible();
     await page.getByRole('button', { name: 'Rollback latest publication' }).click();
     await expect(page.getByText(/Restored previous snapshot as publication version 3/)).toBeVisible();
-    await expect(publicPage.getByText('DEMO COFFEE ORIGINAL')).toBeVisible({ timeout: 20_000 });
-    await expect(publicPage.getByText('DEMO COFFEE UPDATED')).toHaveCount(0);
+    await publicPage.reload();
+    await expect(publicPage.getByRole('heading', { name: 'LAYERA DEMO FACILITY', level: 1 })).toBeVisible();
+    await publicPage.getByRole('textbox', { name: 'Search places' }).fill('DEMO COFFEE ORIGINAL');
+    await publicPage.getByRole('button', { name: /DEMO COFFEE ORIGINAL/ }).click();
+    await expect(publicPage.getByRole('heading', { name: 'DEMO COFFEE ORIGINAL', level: 2 })).toBeVisible();
+    await expect(publicPage.getByRole('button', { name: /DEMO COFFEE UPDATED/ })).toHaveCount(0);
     checkpoint('rollback verified on public page');
 
     const privateDraft = await publicPage.request.get(`/api/v1/admin/facilities/${facilityId}/spatial-drafts`);
