@@ -37,11 +37,32 @@ afterAll(async () => { if(!appClosedPool)await pgPool?.end(); await socketServer
 describe("PostgreSQL/PostGIS repository and migrations", () => {
   it("executes every migration and safely skips matching checksums on rerun", async () => {
     const r = await pgPool.query("SELECT filename FROM schema_migrations ORDER BY filename");
-    expect(r.rows.map((x: any) => x.filename)).toEqual(["001_initial.sql", "002_spatial_integrity.sql", "003_relationship_delete_policies.sql", "004_source_assets.sql"]);
+    expect(r.rows.map((x: any) => x.filename)).toEqual(["001_initial.sql", "002_spatial_integrity.sql", "003_relationship_delete_policies.sql", "004_source_assets.sql", "005_spatial_revisions.sql"]);
     const indexes = await pgPool.query("SELECT indexname FROM pg_indexes WHERE indexname='space_geometries_gix'");
     expect(indexes.rows).toHaveLength(1);
     const postgisInfo = await pgPool.query("SELECT PostGIS_Full_Version() AS version");
     expect(postgisInfo.rows[0].version).toContain("POSTGIS");
+  });
+
+  it("persists optimistic spatial drafts, preserves verification state, publishes immutable demo snapshots and rolls back", async () => {
+    const now=new Date().toISOString();await store.upsertFacility({id:"db-test",name:"Integration Test",nameJa:"試験",slug:"db-test",description:"test fixture",operator:"",status:"DRAFT",version:1,createdAt:now,updatedAt:now,latitude:35.68,longitude:139.76,bounds:[139.75,35.67,139.77,35.69]});await store.upsertBuilding({id:"building-test",facilityId:"db-test",name:"Demo building",properties:{}});await store.upsertLevel({id:"floor-test",facilityId:"db-test",code:"1F",label:"DEMONSTRATION DATA",labelJa:"",elevationM:0,elevationConfidence:"DEMONSTRATION",order:0,operator:"",area:"",visible:true,geometryRef:null,accessibility:{stepFree:false,notes:""},neighbors:[]});
+    const feature={type:"Polygon",coordinates:[[[0,0],[5,0],[5,4],[0,4],[0,0]]]};
+    const created=await store.saveSpatialDraft({id:"demo-room",facilityId:"db-test",buildingId:"building-test",levelId:"floor-test",sourceAssetId:null,importJobId:null,originalGeometry:feature,correctedGeometry:feature,calibration:{units:"preview-only"},classification:"SHOP",verificationStatus:"DEMONSTRATION",license:"UNKNOWN"},null,"editor-test");
+    expect(created.revision).toBe(1);
+    const edited={...created,correctedGeometry:{type:"Polygon",coordinates:[[[0,0],[7,0],[7,4],[0,4],[0,0]]]}};
+    const saved=await store.saveSpatialDraft(edited,1,"editor-test");expect(saved.revision).toBe(2);
+    await expect(store.saveSpatialDraft(edited,1,"second-editor")).rejects.toMatchObject({code:"REVISION_CONFLICT"});
+    await store.transitionSpatialDraft("demo-room","DRAFT","IN_REVIEW","editor-test");
+    const approval=await store.transitionSpatialDraft("demo-room","IN_REVIEW","APPROVED","admin-test");expect(approval.verification_status).toBe("DEMONSTRATION");
+    const first=await store.publishSpatial("db-test","DEMO","admin-test");expect(first.spaces[0].polygon).toHaveLength(4);expect(first.spaces[0].confidence).toBe("DEMONSTRATION");
+    expect((await store.spatialPublicationVersion("db-test",1)).snapshot.spaces[0].polygon[1][0]).toBe(7);
+    await expect(pgPool.query("UPDATE spatial_publications SET mode='VERIFIED' WHERE id=$1",[first.publicationId])).rejects.toThrow(/immutable/);
+    const secondFeature={type:"Polygon",coordinates:[[[0,0],[9,0],[9,4],[0,4],[0,0]]]};
+    await store.saveSpatialDraft({id:"demo-room-next",facilityId:"db-test",buildingId:"building-test",levelId:"floor-test",sourceAssetId:null,importJobId:null,originalGeometry:secondFeature,correctedGeometry:secondFeature,calibration:{},classification:"SHOP",verificationStatus:"DEMONSTRATION",license:"UNKNOWN"},null,"editor-test");
+    await store.transitionSpatialDraft("demo-room-next","DRAFT","IN_REVIEW","editor-test");await store.transitionSpatialDraft("demo-room-next","IN_REVIEW","APPROVED","admin-test");
+    const second=await store.publishSpatial("db-test","DEMO","admin-test");
+    const rolled=await store.rollbackSpatial("db-test",1,"admin-test");expect(rolled.rollbackOf).toBe(1);expect(rolled.version).toBe(3);
+    const active=await store.activeSpatialPublication("db-test");expect(active.snapshot.spaces[0].polygon[1][0]).toBe(7);expect(active.snapshot.mode).toBe("DEMO");expect(second.version).toBe(2);
   });
 
   it("persists and reloads facilities, buildings, floors, shop records, geometry, routing, sources, audit, and versions", async () => {

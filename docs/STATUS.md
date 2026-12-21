@@ -13,6 +13,7 @@
 | Typed API client | IMPLEMENTED | `packages/api-client/src/index.ts` |
 | Interactive 3D explorer | TESTED | Next.js/R3F polygon viewer build, API data load, level selection, selection, explode control, route overlay. Demo geometry only |
 | Studio prototype | TESTED | Next build; gated login, content create, source intake, publish, audit interfaces |
+| Spatial-to-3D revision workflow | PARTIAL / NOT RELEASE-READY | Durable optimistic draft rows, admin review/approval, explicit DEMO/VERIFIED publication checks, immutable snapshots, rollback, Three.js generation and draft/public preview integration; Playwright, strict all-data public gating and production license review still outstanding. See `PHASE3_2_SPATIAL_3D.md` |
 | Import pipeline | PARTIAL / NOT RELEASE-READY | Authenticated 10 MiB upload, SHA-256 source asset storage, GeoJSON staging, bounded SVG polygon outline extraction, similarity calibration endpoint, and Studio tracing/review workspace. PDF/IMDF originals retained but not parsed; no full IMDF validation, PDF extraction/rendering, WGS84 workflow, topology suite, approval/immutable publish integration. See `PHASE3_VERIFICATION.md` |
 | AI provider/tool calling | BLOCKED | no configured model integration; deterministic grounded response only |
 | Android app/APK | BLOCKED | Android SDK/Gradle missing; no project/artifact |

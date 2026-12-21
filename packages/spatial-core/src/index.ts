@@ -1,4 +1,5 @@
 export * from "./calibration";
+export * from "./geometry-3d";
 
 // LAYERA spatial-core: coordinate transforms, geometry validation, level model.
 // Facility-local CRS: metres, origin at facility anchor (Tokyo Station anchor below).
