@@ -2,7 +2,7 @@
   "name": "layera",
   "version": "0.1.0",
   "private": true,
-  "description": "LAYERA \u2014 Spatial Intelligence Platform. Explore reality. Layer by layer.",
+  "description": "LAYERA — Spatial Intelligence Platform. Explore reality. Layer by layer.",
   "workspaces": [
     "apps/*",
     "packages/*"
@@ -11,6 +11,7 @@
     "dev": "npm run dev --workspaces --if-present",
     "build": "npm run build --workspaces --if-present",
     "test": "vitest run",
+    "test:db": "vitest run apps/api/src/database.integration.test.ts",
     "test:watch": "vitest",
     "lint": "tsc --noEmit -p apps/api/tsconfig.json && tsc --noEmit -p apps/web/tsconfig.json && tsc --noEmit -p apps/admin/tsconfig.json",
     "db:migrate": "node scripts/setup/migrate.js",
@@ -20,6 +21,9 @@
     "node": ">=20"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@electric-sql/pglite-postgis": "^0.3.3",
+    "@electric-sql/pglite-socket": "^0.3.4",
     "typescript": "5.5.4",
     "vite": "6.4.6",
     "vitest": "4.1.12"
