@@ -106,6 +106,7 @@ jobs:
           for attempt in $(seq 1 30); do pg_isready -h 127.0.0.1 -U layera -d layera_test && break; sleep 2; done
           pg_isready -h 127.0.0.1 -U layera -d layera_test
           npm run db:migrate
+      - run: npm run build --workspace @layera/api
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - name: Publish detailed browser failure annotation
