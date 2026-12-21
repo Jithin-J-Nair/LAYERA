@@ -17,7 +17,7 @@ Updated 2026-12-21. This report distinguishes implemented code from release-gate
 - `npm run test:db -- --reporter=dot`: 5 tests passed against the configured real PostgreSQL/PostGIS integration service in this environment; upload retains exact source and metadata.
 - `npm run lint`: passed API, web, and admin TypeScript checks.
 - `npm run build`: admin, API, and web production builds passed.
-- The pre-existing CI run recorded in the repository history is not evidence for these new changes. A new Actions run has not yet been triggered/inspected for this revision.
+- Fresh GitHub Actions runs for commit `7cad42e` passed: CI run `50766846392`; real PostgreSQL/PostGIS integration run `50766846418` (workflow configured with PostgreSQL 16 / PostGIS 3.4). The integration job ran service readiness/version checks, all migrations, PostGIS/ledger checks, DB integration tests, full tests, and production builds. See https://github.com/Jithin-J-Nair/LAYERA/actions/runs/50766846418 and https://github.com/Jithin-J-Nair/LAYERA/actions/runs/50766846392.
 
 ## Known release blockers / not implemented
 

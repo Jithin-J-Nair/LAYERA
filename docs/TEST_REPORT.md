@@ -8,4 +8,4 @@
 - `npm run build`: PASS, admin and web Next.js production builds and API Nest build.
 - `git diff --check`: PASS.
 
-A fresh GitHub Actions run for this revision has not been triggered or inspected. The previously recorded Actions run is not evidence for this change. See `PHASE3_VERIFICATION.md` for outstanding feature/release gates.
+Fresh GitHub Actions verification passed for commit `7cad42e`: CI run `50766846392` and real PostgreSQL 16 / PostGIS 3.4 integration run `50766846418`. The integration workflow completed readiness/version checks, migrations, PostGIS/ledger checks, database integration tests, full tests, and production builds. Links: https://github.com/Jithin-J-Nair/LAYERA/actions/runs/50766846392 and https://github.com/Jithin-J-Nair/LAYERA/actions/runs/50766846418. See `PHASE3_VERIFICATION.md` for outstanding feature/release gates.
