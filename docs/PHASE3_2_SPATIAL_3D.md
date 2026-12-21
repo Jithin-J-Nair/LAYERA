@@ -17,7 +17,8 @@ Updated 2026-12-21. This is a partial implementation, not the full Phase 3.2 com
 - `npm run lint`: PASS (API, web and admin TypeScript).
 - `npm run build`: PASS (API, web and admin production builds).
 - `npm test -- --reporter=dot`: PASS (23 tests across 4 files).
-- `npm run test:db -- --reporter=dot`: PASS (6 tests; local PGlite/PostGIS integration). A fresh GitHub real-service CI run for this branch/revision is still needed.
+- `npm run test:db -- --reporter=dot`: PASS (6 tests; local PGlite/PostGIS integration).
+- Fresh GitHub Actions verification passed for code commit `05183df`: CI run `50769201958`; real PostgreSQL 16 / PostGIS 3.4 run `50769201932`. These ran checkout/install, version readiness checks, all migrations, PostGIS/migration ledger checks, DB integration suite, full tests, and production builds. Links: https://github.com/Jithin-J-Nair/LAYERA/actions/runs/50769201958 and https://github.com/Jithin-J-Nair/LAYERA/actions/runs/50769201932.
 
 ## Incomplete / release blockers
 
