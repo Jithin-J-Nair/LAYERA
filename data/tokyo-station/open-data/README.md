@@ -25,4 +25,8 @@ The source bundle was obtained from [`winebarrel/station3d`](https://github.com/
 
 LAYERA modifications: the source dataset is retained as a separate immutable reference bundle; LAYERA maps its indoor `spaces` polygons into its spatial record model and displays a subset of the upstream categories. No LAYERA field verification is implied.
 
+## User-provided visual reference
+
+The supplied `Tokyo-Station-Map_December-2022.pdf` was inspected as a visual reference (three pages: 1F, B1 and surrounding area). Its footer dates the area map to November 2022 / station map to December 1, 2022 and credits CHIYODA CO., Ltd. It is not bundled or traced into the application; its map symbols and labels are not treated as open data. The Explorer renders the separately licensed MLIT-derived polygons and retains their partial-coverage warning.
+
 Official JR East maps are useful for cross-checking level and facility inventories: <https://www.jreast.co.jp/en/e/stations/e1039.html> (1F, M2F, 2F, B1F, Keiyo Line, Sobu Line) and Tokyo Station City map PDFs: <https://www.tokyostationcity.com/en/information/>. Those copyrighted plan images were not copied into this bundle or digitized. Their floor coverage highlights the gaps in the open indoor dataset.
