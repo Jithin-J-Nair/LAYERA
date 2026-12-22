@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import type {FloorPlanSource} from './source-floorplan-geometry';
 import {getSourceDisplayTransform} from './source-floorplan-geometry';
 
-type Floor={id:string;level:number;elevation:number;spaces:(FloorPlanSource['spaces'][number]&{category:string;name:string|null})[];outline:FloorPlanSource['outline'];drawings:FloorPlanSource['drawings'];fixtures:FloorPlanSource['fixtures'];openings:FloorPlanSource['openings']};
+type Floor={id:string;level:number;elevation:number;spaces:(FloorPlanSource['spaces'][number]&{category:string;name:string|null})[];outline:FloorPlanSource['outline'];drawings:FloorPlanSource['drawings'];fixtures:{name:string|null;category:string;rings:number[][][]}[];openings:FloorPlanSource['openings']};
 type BuiltMesh={category:string;surface:THREE.ExtrudeGeometry;edges:THREE.EdgesGeometry};
 const colors:Record<string,string>={walkway:'#e5e4dc',shop:'#9aafa8',room:'#c4d0c9',elevator:'#709b95',escalator:'#c2a16d',stairs:'#c59a7d',toilet:'#91a9bb',toilet_multi:'#91a9bb',ticket:'#d4b76e',slope:'#d9cda7',info:'#d5bd83',waiting:'#9db9aa',station_office:'#b8c3bc',nursing:'#c1b1c9',public:'#c2cbc4',office:'#b8c3bc',other:'#d0d1c9'};
 const wall='#697874';
